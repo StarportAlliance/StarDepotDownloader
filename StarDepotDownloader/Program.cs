@@ -305,7 +305,7 @@ namespace StarDepotDownloader
         {
             if (!ContentDownloader.Config.UseQrCode)
             {
-                if (username != null && password == null && (!ContentDownloader.Config.RememberPassword || !AccountSettingsStore.Instance.LoginTokens.ContainsKey(username)))
+                if (username != null && password == null && (!ContentDownloader.Config.RememberPassword || !AccountSettingsStore.Instance.HasLoginToken(username)))
                 {
                     if (!ContentDownloader.Config.Interactive)
                     {
@@ -313,7 +313,7 @@ namespace StarDepotDownloader
                         throw new SddException(SddErrorCodes.AuthRequired, "Stored credentials are unavailable and interactive login is disabled.", 2);
                     }
 
-                    if (AccountSettingsStore.Instance.LoginTokens.ContainsKey(username))
+                    if (AccountSettingsStore.Instance.HasLoginToken(username))
                     {
                         Console.WriteLine($"Account \"{username}\" has stored credentials. Did you forget to specify -remember-password?");
                     }
@@ -374,11 +374,11 @@ namespace StarDepotDownloader
 
         static async Task<int> HandleAuthStatus(string username, bool online)
         {
-            var tokens = AccountSettingsStore.Instance.LoginTokens;
+            var accounts = AccountSettingsStore.Instance.LoginAccounts;
             string account =
                 username is null
-                    ? tokens.Keys.FirstOrDefault()
-                    : tokens.ContainsKey(username) ? username : null;
+                    ? accounts.FirstOrDefault()
+                    : AccountSettingsStore.Instance.HasLoginToken(username) ? username : null;
 
             if (online && account is not null)
             {
@@ -400,8 +400,7 @@ namespace StarDepotDownloader
 
         static async Task<int> HandleOnlineAuthStatus(string account)
         {
-            var tokens = AccountSettingsStore.Instance.LoginTokens;
-            if (!tokens.TryGetValue(account, out string token) || string.IsNullOrEmpty(token))
+            if (!AccountSettingsStore.Instance.TryGetLoginToken(account, out string token) || string.IsNullOrEmpty(token))
             {
                 EmitAuthStatus(false, account);
                 return 0;
@@ -415,7 +414,7 @@ namespace StarDepotDownloader
 
             if (expiresAt is { } expiry && expiry <= DateTimeOffset.UtcNow)
             {
-                tokens.Remove(account);
+                AccountSettingsStore.Instance.RemoveLoginToken(account);
                 AccountSettingsStore.Save();
                 throw new SddException(SddErrorCodes.AuthRequired, $"Cached credentials for \"{account}\" have expired.", 2);
             }
@@ -427,7 +426,7 @@ namespace StarDepotDownloader
                 case SteamTokenValidationStatus.Accepted:
                     if (!string.IsNullOrEmpty(validation.RenewedToken) && validation.RenewedToken != token)
                     {
-                        tokens[account] = validation.RenewedToken;
+                        AccountSettingsStore.Instance.SetLoginToken(account, validation.RenewedToken);
                         AccountSettingsStore.Save();
                     }
 
@@ -435,7 +434,7 @@ namespace StarDepotDownloader
                     return 0;
 
                 case SteamTokenValidationStatus.Rejected:
-                    tokens.Remove(account);
+                    AccountSettingsStore.Instance.RemoveLoginToken(account);
                     AccountSettingsStore.Save();
                     throw new SddException(
                         SddErrorCodes.AuthRequired,
@@ -466,8 +465,7 @@ namespace StarDepotDownloader
 
         static int HandleLogout()
         {
-            AccountSettingsStore.Instance.LoginTokens.Clear();
-            AccountSettingsStore.Instance.GuardData.Clear();
+            AccountSettingsStore.Instance.ClearCredentials();
             AccountSettingsStore.Save();
 
             if (SddOutput.JsonMode)

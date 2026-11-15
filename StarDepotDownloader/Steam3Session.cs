@@ -459,7 +459,7 @@ namespace StarDepotDownloader
                     {
                         try
                         {
-                            _ = AccountSettingsStore.Instance.GuardData.TryGetValue(logonDetails.Username, out var guarddata);
+                            _ = AccountSettingsStore.Instance.TryGetGuardData(logonDetails.Username, out var guarddata);
                             authSession = await steamClient.Authentication.BeginAuthSessionViaCredentialsAsync(new AuthSessionDetails
                             {
                                 DeviceFriendlyName = nameof(StarDepotDownloader),
@@ -542,7 +542,7 @@ namespace StarDepotDownloader
 
                         if (result.NewGuardData != null)
                         {
-                            AccountSettingsStore.Instance.GuardData[result.AccountName] = result.NewGuardData;
+                            AccountSettingsStore.Instance.SetGuardData(result.AccountName, result.NewGuardData);
 
                             if (ContentDownloader.Config.UseQrCode)
                             {
@@ -551,10 +551,10 @@ namespace StarDepotDownloader
                         }
                         else
                         {
-                            AccountSettingsStore.Instance.GuardData.Remove(result.AccountName);
+                            AccountSettingsStore.Instance.RemoveGuardData(result.AccountName);
                         }
 
-                        AccountSettingsStore.Instance.LoginTokens[result.AccountName] = result.RefreshToken;
+                        AccountSettingsStore.Instance.SetLoginToken(result.AccountName, result.RefreshToken);
                         AccountSettingsStore.Save();
                     }
                     catch (TaskCanceledException)
@@ -658,7 +658,7 @@ namespace StarDepotDownloader
                 }
                 else if (isAccessToken)
                 {
-                    AccountSettingsStore.Instance.LoginTokens.Remove(logonDetails.Username);
+                    AccountSettingsStore.Instance.RemoveLoginToken(logonDetails.Username);
                     AccountSettingsStore.Save();
                     ContentDownloader.SetAuthFailure(SddErrorCodes.AuthRequired);
 

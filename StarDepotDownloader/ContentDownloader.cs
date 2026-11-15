@@ -328,7 +328,7 @@ namespace StarDepotDownloader
 
             if (username != null && Config.RememberPassword)
             {
-                _ = AccountSettingsStore.Instance.LoginTokens.TryGetValue(username, out loginToken);
+                _ = AccountSettingsStore.Instance.TryGetLoginToken(username, out loginToken);
             }
 
             steam3 = new Steam3Session(
