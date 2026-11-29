@@ -6,7 +6,7 @@
 
 ## 安装
 
-从 [Releases 页面](https://github.com/StarportAlliance/StarDepotDownloader/releases/latest) 下载对应平台的压缩包。
+从 [Releases 页面](https://github.com/StarportAlliance/StarDepotDownloader/releases/latest) 下载 Windows 压缩包（x64 / Arm64），需要 Windows 10 1809 或更高版本。
 
 ## 用法
 
@@ -39,6 +39,26 @@
 
 示例：`./StarDepotDownloader -app 730 -ugc 770604181014286929`
 
+### 账号与凭据管理
+
+首次登录时指定 `-remember-password` 可将登录凭据保存到本机，之后无需再次输入密码或两步验证码。
+
+```powershell
+# 查看是否已保存凭据
+./StarDepotDownloader -auth-status
+
+# 在线校验并续期保存的凭据（需要 -remember-password）
+./StarDepotDownloader -auth-status -online -username <username> -remember-password
+
+# 仅登录并保存凭据，不下载
+./StarDepotDownloader -login-only -username <username> -remember-password
+
+# 清除本机保存的所有凭据
+./StarDepotDownloader -logout
+```
+
+凭据使用 Windows DPAPI 加密，并绑定当前 Windows 用户与机器；复制到其他用户或机器后无法使用。
+
 ## 参数
 
 #### 身份验证
@@ -47,10 +67,15 @@
 ----------------------- | -----------
 `-username <user>`      | 用于访问受限内容的账号用户名。
 `-password <pass>`      | 用于访问受限内容的账号密码。
-`-remember-password`    | 设置后会记住该用户的密码，供后续登录使用。（将 `-username <username> -remember-password` 作为登录凭据）
+`-remember-password`    | 设置后会记住该用户的登录会话，供后续登录使用。（将 `-username <username> -remember-password` 作为登录凭据）
 `-qr`                   | 显示登录二维码，可用 Steam 手机应用扫描。
 `-no-mobile`            | 优先输入 2FA 验证码，而不是在 Steam 手机应用中确认。
 `-loginid <#>`          | 十进制 32 位整数形式的 Steam LogonID，并发运行多个 StarDepotDownloader 实例时必须指定。
+`-account-file <path>`  | 使用指定的凭据文件。绝对路径直接读写该文件，相对路径沿用独立存储。
+`-auth-status`          | 报告是否存在已保存的凭据后退出。
+`-online`               | 配合 `-auth-status` 在线校验并续期凭据（需要 `-remember-password`）。
+`-login-only`           | 仅执行登录后退出（需要 `-username` 或 `-qr`）。
+`-logout`               | 清除本机保存的凭据后退出。
 
 #### 下载
 
@@ -76,6 +101,7 @@
 `-language <lang>`      | 下载游戏对应的语言（默认：english）
 `-lowviolence`          | 使用 `-app` 时下载低暴力版本 Depot。
 `-dir <installdir>`     | 存放下载文件的目录。
+`-config-dir <path>`    | 下载器元数据目录（默认：`<installdir>/.StarDepotDownloader`）。
 `-filelist <file.txt>`  | 本地文件路径，该文件包含要从 manifest 下载的文件列表。如需使用正则匹配，请在文件路径前加上 `regex:`。每个文件路径独占一行。
 `-validate`             | 对已下载文件进行校验和验证。
 `-manifest-only`        | 下载将下载的 Depot 的可读 manifest。
@@ -88,12 +114,43 @@
 参数                    | 说明
 ----------------------- | -----------
 `-debug`                | 启用详细的调试日志。
+`--json`                | 在标准输出输出 NDJSON 事件，人类可读信息改走标准错误。
 `-V` 或 `--version`     | 输出版本与运行时信息。
+
+## JSON 输出
+
+指定 `--json` 后，标准输出只包含 NDJSON 事件（每行一个 JSON 对象），人类可读日志与错误信息全部写入标准错误。程序不会读取标准输入，需要交互的认证会直接失败并返回 `auth_required`。
+
+事件       | 字段                                      | 说明
+---------- | ----------------------------------------- | ----
+`start`    | `app`、`totalBytes`、`depots[{depot, manifest}]` | 下载开始，`manifest` 为字符串。
+`progress` | `downloaded`、`total`、`percent`          | 下载进度，最多每 250ms 一次。
+`auth`     | `account`                                 | 登录完成。
+`qr`       | `size`、`rows`                            | 二维码矩阵，`rows` 为 0/1 字符串数组。
+`status`   | `hasCredentials`、`account`               | `-auth-status` 的结果。
+`done`     | `bytes`                                   | 下载完成，`bytes` 为解压后大小。
+`error`    | `code`、`message`                         | 出错，同时以非零退出码结束。
+
+常见错误码：`invalid_arguments`、`auth_required`、`auth_failed`、`depot_unavailable`、`download_failed`、`canceled`、`internal_error`。
+
+退出码 | 含义
+------ | ----
+`0`    | 成功。
+`1`    | 参数错误、下载失败、被取消或内部错误。
+`2`    | 需要登录（`auth_required`）。
+`3`    | 认证失败，或无法在线校验凭据。
+`4`    | 请求的 Depot 不可用。
 
 ## 常见问题
 
 ### 为什么每次运行程序都要求输入两步验证码？
 你的两步验证码用于验证 Steam 会话。你需要用 `-remember-password` 来「记住」会话，该参数会持久化 Steam 会话的登录密钥。
+
+### 升级后为什么需要重新登录？
+旧版本以明文保存凭据，本版本只读取经 DPAPI 加密的凭据，旧凭据会被忽略。重新使用 `-username <username> -remember-password`（或 `-login-only`）登录一次即可。
+
+### 可以把凭据文件复制到其他电脑吗？
+不可以。凭据绑定当前 Windows 用户与机器，复制后无法解密。
 
 ### 账号已连接到 Steam 时，可以运行 StarDepotDownloader 吗？
 如果共用同一个 LoginID，任何 Steam 连接都会被断开。你可以用 `-loginid` 指定不同的 LoginID。
