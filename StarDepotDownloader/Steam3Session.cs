@@ -86,7 +86,7 @@ namespace StarDepotDownloader
             this.callbacks.Subscribe<SteamUser.LoggedOnCallback>(LogOnCallback);
             this.callbacks.Subscribe<SteamApps.LicenseListCallback>(LicenseListCallback);
 
-            Console.Write("Connecting to Steam3...");
+            Console.Write("正在连接 Steam3...");
             Connect();
         }
 
@@ -152,7 +152,7 @@ namespace StarDepotDownloader
 
             if (appTokens.AppTokensDenied.Contains(appId))
             {
-                Console.WriteLine("Insufficient privileges to get access token for app {0}", appId);
+                Console.WriteLine("无权获取 App {0} 的访问令牌", appId);
             }
 
             foreach (var token_dict in appTokens.AppTokens)
@@ -175,7 +175,7 @@ namespace StarDepotDownloader
                 {
                     var app = app_value.Value;
 
-                    Console.WriteLine("Got AppInfo for {0}", app.ID);
+                    Console.WriteLine("已获取 App {0} 的 AppInfo", app.ID);
                     AppInfo[app.ID] = app;
                 }
 
@@ -235,7 +235,7 @@ namespace StarDepotDownloader
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to request FreeOnDemand license for app {appId}: {ex.Message}");
+                Console.WriteLine($"为 App {appId} 请求 FreeOnDemand 许可失败：{ex.Message}");
                 return false;
             }
         }
@@ -247,7 +247,7 @@ namespace StarDepotDownloader
 
             var depotKey = await steamApps.GetDepotDecryptionKey(depotId, appid);
 
-            Console.WriteLine("Got depot key for {0} result: {1}", depotKey.DepotID, depotKey.Result);
+            Console.WriteLine("已获取 Depot {0} 的密钥，结果：{1}", depotKey.DepotID, depotKey.Result);
 
             if (depotKey.Result != EResult.OK)
             {
@@ -267,16 +267,16 @@ namespace StarDepotDownloader
 
             if (requestCode == 0)
             {
-                Console.WriteLine($"No manifest request code was returned for depot {depotId} from app {appId}, manifest {manifestId}");
+                Console.WriteLine($"未从 App {appId} 获得 Depot {depotId}（清单 {manifestId}）的清单请求码");
 
                 if (!authenticatedUser)
                 {
-                    Console.WriteLine("Suggestion: Try logging in with -username as old manifests may not be available for anonymous accounts.");
+                    Console.WriteLine("建议：使用 -username 登录，因为匿名账号可能无法获取旧清单。");
                 }
             }
             else
             {
-                Console.WriteLine($"Got manifest request code for depot {depotId} from app {appId}, manifest {manifestId}, result: {requestCode}");
+                Console.WriteLine($"已获得 App {appId} 中 Depot {depotId}（清单 {manifestId}）的清单请求码，结果：{requestCode}");
             }
 
             return requestCode;
@@ -292,11 +292,11 @@ namespace StarDepotDownloader
                 return;
             }
 
-            DebugLog.WriteLine(nameof(Steam3Session), $"Requesting CDN auth token for {server.Host}");
+            DebugLog.WriteLine(nameof(Steam3Session), $"正在请求 {server.Host} 的 CDN 鉴权令牌");
 
             var cdnAuth = await steamContent.GetCDNAuthToken(appid, depotid, server.Host);
 
-            Console.WriteLine($"Got CDN auth token for {server.Host} result: {cdnAuth.Result} (expires {cdnAuth.Expiration})");
+            Console.WriteLine($"已获取 {server.Host} 的 CDN 鉴权令牌，结果：{cdnAuth.Result}（过期时间 {cdnAuth.Expiration}）");
 
             if (cdnAuth.Result != EResult.OK)
             {
@@ -310,7 +310,7 @@ namespace StarDepotDownloader
         {
             var appPassword = await steamApps.CheckAppBetaPassword(appid, password);
 
-            Console.WriteLine("Retrieved {0} beta keys with result: {1}", appPassword.BetaPasswords.Count, appPassword.Result);
+            Console.WriteLine("已获取 {0} 个测试分支密钥，结果：{1}", appPassword.BetaPasswords.Count, appPassword.Result);
 
             foreach (var entry in appPassword.BetaPasswords)
             {
@@ -329,7 +329,7 @@ namespace StarDepotDownloader
 
             var privateBeta = await steamApps.PICSGetPrivateBeta(appid, accessToken, branch, branchPassword);
 
-            Console.WriteLine($"Retrieved private beta depot section for {appid} with result: {privateBeta.Result}");
+            Console.WriteLine($"已获取 App {appid} 的私有测试 Depot 节，结果：{privateBeta.Result}");
 
             return privateBeta.DepotSection;
         }
@@ -350,7 +350,7 @@ namespace StarDepotDownloader
                 return details.Body.publishedfiledetails.FirstOrDefault();
             }
 
-            throw new Exception($"EResult {(int)details.Result} ({details.Result}) while retrieving file details for pubfile {pubFile}.");
+            throw new Exception($"获取发布文件 {pubFile} 的详情时返回 EResult {(int)details.Result}（{details.Result}）。");
         }
 
 
@@ -367,7 +367,7 @@ namespace StarDepotDownloader
                 return null;
             }
 
-            throw new Exception($"EResult {(int)callback.Result} ({callback.Result}) while retrieving UGC details for {ugcHandle}.");
+            throw new Exception($"获取 {ugcHandle} 的 UGC 详情时返回 EResult {(int)callback.Result}（{callback.Result}）。");
         }
 
         private void ResetConnectionFlags()
@@ -398,9 +398,9 @@ namespace StarDepotDownloader
         {
             string reason =
                 ex is AsyncJobFailedException
-                    ? "Steam connection was lost during login."
+                    ? "登录期间与 Steam 的连接中断。"
                     : ex.Message;
-            Console.Error.WriteLine("Failed to authenticate with Steam: " + reason);
+            Console.Error.WriteLine("Steam 认证失败：" + reason);
             ContentDownloader.SetAuthFailureReason(reason);
         }
 
@@ -434,7 +434,7 @@ namespace StarDepotDownloader
 
         private async void ConnectedCallback(SteamClient.ConnectedCallback connected)
         {
-            Console.WriteLine(" Done!");
+            Console.WriteLine(" 完成！");
             bConnecting = false;
 
             // Update our tracking so that we don't time out, even if we need to reconnect multiple times,
@@ -443,14 +443,14 @@ namespace StarDepotDownloader
 
             if (!authenticatedUser)
             {
-                Console.Write("Logging anonymously into Steam3...");
+                Console.Write("正在以匿名身份登录 Steam3...");
                 steamUser.LogOnAnonymous();
             }
             else
             {
                 if (logonDetails.Username != null)
                 {
-                    Console.WriteLine("Logging '{0}' into Steam3...", logonDetails.Username);
+                    Console.WriteLine("正在登录 Steam3（账号 '{0}'）...", logonDetails.Username);
                 }
 
                 if (authSession is null)
@@ -488,7 +488,7 @@ namespace StarDepotDownloader
                     }
                     else if (logonDetails.AccessToken is null && ContentDownloader.Config.UseQrCode)
                     {
-                        Console.WriteLine("Logging in with QR code...");
+                        Console.WriteLine("正在使用二维码登录...");
 
                         try
                         {
@@ -504,7 +504,7 @@ namespace StarDepotDownloader
                             session.ChallengeURLChanged = () =>
                             {
                                 Console.WriteLine();
-                                Console.WriteLine("The QR code has changed:");
+                                Console.WriteLine("二维码已更新：");
 
                                 DisplayQrCode(session.ChallengeURL);
                             };
@@ -546,7 +546,7 @@ namespace StarDepotDownloader
 
                             if (ContentDownloader.Config.UseQrCode)
                             {
-                                Console.WriteLine($"Success! Next time you can login with -username {result.AccountName} -remember-password instead of -qr.");
+                                Console.WriteLine($"成功！下次可使用 -username {result.AccountName} -remember-password 登录，而无需 -qr。");
                             }
                         }
                         else
@@ -584,19 +584,19 @@ namespace StarDepotDownloader
         {
             bDidDisconnect = true;
 
-            DebugLog.WriteLine(nameof(Steam3Session), $"Disconnected: bIsConnectionRecovery = {bIsConnectionRecovery}, UserInitiated = {disconnected.UserInitiated}, bExpectingDisconnectRemote = {bExpectingDisconnectRemote}");
+            DebugLog.WriteLine(nameof(Steam3Session), $"已断开：bIsConnectionRecovery = {bIsConnectionRecovery}, UserInitiated = {disconnected.UserInitiated}, bExpectingDisconnectRemote = {bExpectingDisconnectRemote}");
 
             // When recovering the connection, we want to reconnect even if the remote disconnects us
             if (!bIsConnectionRecovery && (disconnected.UserInitiated || bExpectingDisconnectRemote))
             {
-                Console.WriteLine("Disconnected from Steam");
+                Console.WriteLine("已断开与 Steam 的连接");
 
                 // Any operations outstanding need to be aborted
                 bAborted = true;
             }
             else if (connectionBackoff >= 10)
             {
-                Console.WriteLine("Could not connect to Steam after 10 tries");
+                Console.WriteLine("尝试 10 次后仍无法连接 Steam");
                 Abort(false);
             }
             else if (!bAborted)
@@ -605,11 +605,11 @@ namespace StarDepotDownloader
 
                 if (bConnecting)
                 {
-                    Console.WriteLine($"Connection to Steam failed. Trying again (#{connectionBackoff})...");
+                    Console.WriteLine($"连接 Steam 失败，正在重试（第 {connectionBackoff} 次）...");
                 }
                 else
                 {
-                    Console.WriteLine("Lost connection to Steam. Reconnecting");
+                    Console.WriteLine("与 Steam 的连接已断开，正在重连");
                 }
 
                 Thread.Sleep(1000 * connectionBackoff);
@@ -641,18 +641,18 @@ namespace StarDepotDownloader
                     if (!ContentDownloader.Config.Interactive)
                     {
                         ContentDownloader.SetAuthFailure(SddErrorCodes.AuthRequired);
-                        Console.WriteLine("This account requires interactive Steam Guard verification.");
+                        Console.WriteLine("此账号需要交互式 Steam Guard 验证。");
                         return;
                     }
 
-                    Console.WriteLine("This account is protected by Steam Guard.");
+                    Console.WriteLine("此账号受 Steam Guard 保护。");
                 }
 
                 if (is2FA)
                 {
                     do
                     {
-                        Console.Write("Please enter your 2 factor auth code from your authenticator app: ");
+                        Console.Write("请输入身份验证器应用中的两步验证码：");
                         logonDetails.TwoFactorCode = Console.ReadLine();
                     } while (string.Empty == logonDetails.TwoFactorCode);
                 }
@@ -663,7 +663,7 @@ namespace StarDepotDownloader
                     ContentDownloader.SetAuthFailure(SddErrorCodes.AuthRequired);
 
                     // TODO: Handle gracefully by falling back to password prompt?
-                    Console.WriteLine($"Access token was rejected ({loggedOn.Result}).");
+                    Console.WriteLine($"访问令牌被拒绝（{loggedOn.Result}）。");
                     Abort(false);
                     return;
                 }
@@ -671,12 +671,12 @@ namespace StarDepotDownloader
                 {
                     do
                     {
-                        Console.Write("Please enter the authentication code sent to your email address: ");
+                        Console.Write("请输入发送到邮箱的验证码：");
                         logonDetails.AuthCode = Console.ReadLine();
                     } while (string.Empty == logonDetails.AuthCode);
                 }
 
-                Console.Write("Retrying Steam3 connection...");
+                Console.Write("正在重试连接 Steam3...");
                 Connect();
 
                 return;
@@ -684,7 +684,7 @@ namespace StarDepotDownloader
 
             if (loggedOn.Result == EResult.TryAnotherCM)
             {
-                Console.Write("Retrying Steam3 connection (TryAnotherCM)...");
+                Console.Write("正在重试连接 Steam3（TryAnotherCM）...");
 
                 Reconnect();
 
@@ -693,7 +693,7 @@ namespace StarDepotDownloader
 
             if (loggedOn.Result == EResult.ServiceUnavailable)
             {
-                Console.WriteLine("Unable to login to Steam3: {0}", loggedOn.Result);
+                Console.WriteLine("无法登录 Steam3：{0}", loggedOn.Result);
                 Abort(false);
 
                 return;
@@ -701,13 +701,13 @@ namespace StarDepotDownloader
 
             if (loggedOn.Result != EResult.OK)
             {
-                Console.WriteLine("Unable to login to Steam3: {0}", loggedOn.Result);
+                Console.WriteLine("无法登录 Steam3：{0}", loggedOn.Result);
                 Abort();
 
                 return;
             }
 
-            Console.WriteLine(" Done!");
+            Console.WriteLine(" 完成！");
 
             AccountName = logonDetails.Username;
             this.seq++;
@@ -715,7 +715,7 @@ namespace StarDepotDownloader
 
             if (ContentDownloader.Config.CellID == 0)
             {
-                Console.WriteLine("Using Steam3 suggested CellID: " + loggedOn.CellID);
+                Console.WriteLine("使用 Steam3 建议的 CellID：" + loggedOn.CellID);
                 ContentDownloader.Config.CellID = (int)loggedOn.CellID;
             }
         }
@@ -724,13 +724,13 @@ namespace StarDepotDownloader
         {
             if (licenseList.Result != EResult.OK)
             {
-                Console.WriteLine("Unable to get license list: {0} ", licenseList.Result);
+                Console.WriteLine("无法获取许可列表：{0} ", licenseList.Result);
                 Abort();
 
                 return;
             }
 
-            Console.WriteLine("Got {0} licenses for account!", licenseList.LicenseList.Count);
+            Console.WriteLine("已获取账号的 {0} 个许可！", licenseList.LicenseList.Count);
             Licenses = licenseList.LicenseList;
 
             foreach (var license in licenseList.LicenseList)
@@ -757,7 +757,7 @@ namespace StarDepotDownloader
             using var qrCode = new AsciiQRCode(qrCodeData);
             var qrCodeAsAsciiArt = qrCode.GetLineByLineGraphic(1, drawQuietZones: true);
 
-            Console.WriteLine("Use the Steam Mobile App to sign in with this QR code:");
+            Console.WriteLine("使用 Steam 手机应用扫描此二维码登录：");
 
             foreach (var line in qrCodeAsAsciiArt)
             {

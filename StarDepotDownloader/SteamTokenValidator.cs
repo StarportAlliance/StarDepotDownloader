@@ -106,10 +106,10 @@ namespace StarDepotDownloader
                 using var response = await http.PostAsync(Endpoint, content).ConfigureAwait(false);
 
                 if (!response.IsSuccessStatusCode)
-                    return Unavailable($"WebAPI returned HTTP {(int)response.StatusCode}.");
+                    return Unavailable($"WebAPI 返回 HTTP {(int)response.StatusCode}。");
 
                 if (!response.Headers.TryGetValues("x-eresult", out var values) || !int.TryParse(values.FirstOrDefault(), out var resultValue))
-                    return Unavailable("WebAPI response is missing a valid x-eresult header.");
+                    return Unavailable("WebAPI 响应缺少有效的 x-eresult 头。");
 
                 var result = (EResult)resultValue;
                 if (result != EResult.OK)

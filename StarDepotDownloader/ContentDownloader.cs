@@ -246,7 +246,7 @@ namespace StarDepotDownloader
                 if (otherAppId == appId)
                 {
                     // This shouldn't ever happen, but ya never know with Valve. Don't infinite loop.
-                    Console.WriteLine("App {0}, Depot {1} has depotfromapp of {2}!",
+                    Console.WriteLine("App {0} 的 Depot {1} 的 depotfromapp 为 {2}！",
                         appId, depotId, otherAppId);
                     return INVALID_MANIFEST_ID;
                 }
@@ -274,7 +274,7 @@ namespace StarDepotDownloader
             // Either the branch just doesn't exist, or it has a password
             if (string.IsNullOrEmpty(Config.BetaPassword))
             {
-                Console.WriteLine($"Branch {branch} for depot {depotId} was not found, either it does not exist or it has a password.");
+                Console.WriteLine($"未找到 Depot {depotId} 的分支 {branch}，可能该分支不存在或需要密码。");
                 return INVALID_MANIFEST_ID;
             }
 
@@ -285,7 +285,7 @@ namespace StarDepotDownloader
 
                 if (!steam3.AppBetaPasswords.ContainsKey(branch))
                 {
-                    Console.WriteLine($"Error: Password was invalid for branch {branch} (or the branch does not exist)");
+                    Console.WriteLine($"错误：分支 {branch} 的密码无效（或分支不存在）");
                     return INVALID_MANIFEST_ID;
                 }
             }
@@ -344,7 +344,7 @@ namespace StarDepotDownloader
 
             if (!steam3.WaitForCredentials())
             {
-                Console.WriteLine("Unable to get steam3 credentials.");
+                Console.WriteLine("无法获取 Steam3 凭据。");
                 return false;
             }
 
@@ -384,12 +384,12 @@ namespace StarDepotDownloader
                 }
                 else
                 {
-                    Console.WriteLine("Unable to locate manifest ID for published file {0}", publishedFileId);
+                    Console.WriteLine("无法定位发布文件 {0} 的清单 ID", publishedFileId);
                 }
             }
             else
             {
-                Console.WriteLine("Published file {0} has unsupported file type {1}. Skipping file", publishedFileId, fileType);
+                Console.WriteLine("发布文件 {0} 的文件类型 {1} 不受支持，将跳过该文件", publishedFileId, fileType);
             }
         }
 
@@ -422,7 +422,7 @@ namespace StarDepotDownloader
             }
             else
             {
-                Console.WriteLine($"Unable to query UGC details for {ugcId} from an anonymous account");
+                Console.WriteLine($"匿名账号无法查询 {ugcId} 的 UGC 详情");
             }
 
             if (!string.IsNullOrEmpty(details?.URL))
@@ -439,7 +439,7 @@ namespace StarDepotDownloader
         {
             if (!CreateDirectories(appId, 0, out var installDir))
             {
-                Console.WriteLine("Error: Unable to create install directories!");
+                Console.WriteLine("错误：无法创建安装目录！");
                 return;
             }
 
@@ -453,7 +453,7 @@ namespace StarDepotDownloader
             using (var file = File.OpenWrite(fileStagingPath))
             using (var client = HttpClientFactory.CreateHttpClient())
             {
-                Console.WriteLine("Downloading {0}", fileName);
+                Console.WriteLine("正在下载 {0}", fileName);
                 var responseStream = await client.GetStreamAsync(url);
                 await responseStream.CopyToAsync(file);
             }
@@ -487,7 +487,7 @@ namespace StarDepotDownloader
             {
                 if (steam3.steamUser.SteamID.AccountType != EAccountType.AnonUser && await steam3.RequestFreeAppLicense(appId))
                 {
-                    Console.WriteLine("Obtained FreeOnDemand license for app {0}", appId);
+                    Console.WriteLine("已为 App {0} 获取 FreeOnDemand 许可", appId);
 
                     // Fetch app info again in case we didn't get it fully without a license.
                     await steam3.RequestAppInfo(appId, true);
@@ -497,7 +497,7 @@ namespace StarDepotDownloader
                     var contentName = GetAppName(appId);
                     throw new SddException(
                         SddErrorCodes.DepotUnavailable,
-                        string.Format("App {0} ({1}) is not available from this account.", appId, contentName),
+                        string.Format("当前账号无法获取 App {0}（{1}）。", appId, contentName),
                         4
                     );
                 }
@@ -521,7 +521,7 @@ namespace StarDepotDownloader
             }
             else
             {
-                Console.WriteLine("Using app branch: '{0}'.", branch);
+                Console.WriteLine("使用应用分支：'{0}'。", branch);
 
                 if (depots != null)
                 {
@@ -585,13 +585,13 @@ namespace StarDepotDownloader
 
                 if (depotManifestIds.Count == 0 && !hasSpecificDepots)
                 {
-                    throw new ContentDownloaderException(string.Format("Couldn't find any depots to download for app {0}", appId));
+                    throw new ContentDownloaderException(string.Format("找不到可供 App {0} 下载的 Depot", appId));
                 }
 
                 if (depotIdsFound.Count < depotIdsExpected.Count)
                 {
                     var remainingDepotIds = depotIdsExpected.Except(depotIdsFound);
-                    throw new ContentDownloaderException(string.Format("Depot {0} not listed for app {1}", string.Join(", ", remainingDepotIds), appId));
+                    throw new ContentDownloaderException(string.Format("App {1} 未列出 Depot {0}", string.Join(", ", remainingDepotIds), appId));
                 }
             }
 
@@ -610,7 +610,7 @@ namespace StarDepotDownloader
             {
                 throw new SddException(
                     SddErrorCodes.DepotUnavailable,
-                    $"None of the requested depots are available from this account: {string.Join(", ", depotIdsExpected)}.",
+                    $"当前账号无法获取任何请求的 Depot：{string.Join(", ", depotIdsExpected)}。",
                     4
                 );
             }
@@ -623,7 +623,7 @@ namespace StarDepotDownloader
             }
             catch (OperationCanceledException)
             {
-                Console.WriteLine("App {0} was not completely downloaded.", appId);
+                Console.WriteLine("App {0} 未完成下载。", appId);
                 throw;
             }
         }
@@ -637,7 +637,7 @@ namespace StarDepotDownloader
 
             if (!await AccountHasAccess(appId, depotId))
             {
-                Console.WriteLine("Depot {0} is not available from this account.", depotId);
+                Console.WriteLine("当前账号无法获取 Depot {0}。", depotId);
 
                 return null;
             }
@@ -647,14 +647,14 @@ namespace StarDepotDownloader
                 manifestId = await GetSteam3DepotManifest(depotId, appId, branch);
                 if (manifestId == INVALID_MANIFEST_ID && !string.Equals(branch, DEFAULT_BRANCH, StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.WriteLine("Warning: Depot {0} does not have branch named \"{1}\". Trying {2} branch.", depotId, branch, DEFAULT_BRANCH);
+                    Console.WriteLine("警告：Depot {0} 没有名为 \"{1}\" 的分支，将尝试 {2} 分支。", depotId, branch, DEFAULT_BRANCH);
                     branch = DEFAULT_BRANCH;
                     manifestId = await GetSteam3DepotManifest(depotId, appId, branch);
                 }
 
                 if (manifestId == INVALID_MANIFEST_ID)
                 {
-                    Console.WriteLine("Depot {0} missing public subsection or manifest section.", depotId);
+                    Console.WriteLine("Depot {0} 缺少 public 子节或清单节。", depotId);
                     return null;
                 }
             }
@@ -662,7 +662,7 @@ namespace StarDepotDownloader
             await steam3.RequestDepotKey(depotId, appId);
             if (!steam3.DepotKeys.TryGetValue(depotId, out var depotKey))
             {
-                Console.WriteLine("No valid depot key for {0}, unable to download.", depotId);
+                Console.WriteLine("没有用于 {0} 的有效 Depot 密钥，无法下载。", depotId);
                 return null;
             }
 
@@ -670,7 +670,7 @@ namespace StarDepotDownloader
 
             if (!CreateDirectories(depotId, uVersion, out var installDir))
             {
-                Console.WriteLine("Error: Unable to create install directories!");
+                Console.WriteLine("错误：无法创建安装目录！");
                 return null;
             }
 
@@ -794,7 +794,7 @@ namespace StarDepotDownloader
                 SddOutput.Done(downloadCounter.totalBytesUncompressed);
             }
 
-            Console.WriteLine("Total downloaded: {0} bytes ({1} bytes uncompressed) from {2} depots",
+            Console.WriteLine("共下载 {0} 字节（未压缩 {1} 字节），来自 {2} 个 Depot",
                 downloadCounter.totalBytesCompressed, downloadCounter.totalBytesUncompressed, depots.Count);
         }
 
@@ -802,7 +802,7 @@ namespace StarDepotDownloader
         {
             var depotCounter = new DepotDownloadCounter();
 
-            Console.WriteLine("Processing depot {0}", depot.DepotId);
+            Console.WriteLine("正在处理 Depot {0}", depot.DepotId);
 
             DepotManifest oldManifest = null;
             DepotManifest newManifest = null;
@@ -825,7 +825,7 @@ namespace StarDepotDownloader
             if (lastManifestId == depot.ManifestId && oldManifest != null)
             {
                 newManifest = oldManifest;
-                Console.WriteLine("Already have manifest {0} for depot {1}.", depot.ManifestId, depot.DepotId);
+                Console.WriteLine("Depot {1} 已有清单 {0}。", depot.ManifestId, depot.DepotId);
             }
             else
             {
@@ -833,11 +833,11 @@ namespace StarDepotDownloader
 
                 if (newManifest != null)
                 {
-                    Console.WriteLine("Already have manifest {0} for depot {1}.", depot.ManifestId, depot.DepotId);
+                    Console.WriteLine("Depot {1} 已有清单 {0}。", depot.ManifestId, depot.DepotId);
                 }
                 else
                 {
-                    Console.WriteLine($"Downloading depot {depot.DepotId} manifest");
+                    Console.WriteLine($"正在下载 Depot {depot.DepotId} 的清单");
 
                     ulong manifestRequestCode = 0;
                     var manifestRequestCodeExpiration = DateTime.MinValue;
@@ -881,10 +881,10 @@ namespace StarDepotDownloader
                             }
 
                             DebugLog.WriteLine("ContentDownloader",
-                                "Downloading manifest {0} from {1} with {2}",
+                                "正在从 {1} 下载清单 {0}，代理：{2}",
                                 depot.ManifestId,
                                 connection,
-                                cdnPool.ProxyServer != null ? cdnPool.ProxyServer : "no proxy");
+                                cdnPool.ProxyServer != null ? cdnPool.ProxyServer : "无代理");
                             newManifest = await cdnPool.CDNClient.DownloadManifestAsync(
                                 depot.DepotId,
                                 depot.ManifestId,
@@ -898,7 +898,7 @@ namespace StarDepotDownloader
                         }
                         catch (TaskCanceledException)
                         {
-                            Console.WriteLine("Connection timeout downloading depot manifest {0} {1}. Retrying.", depot.DepotId, depot.ManifestId);
+                            Console.WriteLine("下载 Depot 清单 {0} {1} 超时，正在重试。", depot.DepotId, depot.ManifestId);
                         }
                         catch (SteamKitWebRequestException e)
                         {
@@ -916,17 +916,17 @@ namespace StarDepotDownloader
 
                             if (e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
                             {
-                                Console.WriteLine("Encountered {2} for depot manifest {0} {1}. Aborting.", depot.DepotId, depot.ManifestId, (int)e.StatusCode);
+                                Console.WriteLine("下载 Depot 清单 {0} {1} 时遇到 {2}，正在中止。", depot.DepotId, depot.ManifestId, (int)e.StatusCode);
                                 break;
                             }
 
                             if (e.StatusCode == HttpStatusCode.NotFound)
                             {
-                                Console.WriteLine("Encountered 404 for depot manifest {0} {1}. Aborting.", depot.DepotId, depot.ManifestId);
+                                Console.WriteLine("下载 Depot 清单 {0} {1} 时遇到 404，正在中止。", depot.DepotId, depot.ManifestId);
                                 break;
                             }
 
-                            Console.WriteLine("Encountered error downloading depot manifest {0} {1}: {2}", depot.DepotId, depot.ManifestId, e.StatusCode);
+                            Console.WriteLine("下载 Depot 清单 {0} {1} 时出错：{2}", depot.DepotId, depot.ManifestId, e.StatusCode);
                         }
                         catch (OperationCanceledException)
                         {
@@ -935,13 +935,13 @@ namespace StarDepotDownloader
                         catch (Exception e)
                         {
                             cdnPool.ReturnBrokenConnection(connection);
-                            Console.WriteLine("Encountered error downloading manifest for depot {0} {1}: {2}", depot.DepotId, depot.ManifestId, e.Message);
+                            Console.WriteLine("下载 Depot {0} 的清单 {1} 时出错：{2}", depot.DepotId, depot.ManifestId, e.Message);
                         }
                     } while (newManifest == null);
 
                     if (newManifest == null)
                     {
-                        Console.WriteLine("\nUnable to download manifest {0} for depot {1}", depot.ManifestId, depot.DepotId);
+                        Console.WriteLine("\n无法下载 Depot {1} 的清单 {0}", depot.ManifestId, depot.DepotId);
                         cts.Cancel();
                     }
 
@@ -952,7 +952,7 @@ namespace StarDepotDownloader
                 }
             }
 
-            Console.WriteLine("Manifest {0} ({1})", depot.ManifestId, newManifest.CreationTime);
+            Console.WriteLine("清单 {0}（{1}）", depot.ManifestId, newManifest.CreationTime);
 
             if (Config.DownloadManifestOnly)
             {
@@ -1007,7 +1007,7 @@ namespace StarDepotDownloader
             var depot = depotFilesData.depotDownloadInfo;
             var depotCounter = depotFilesData.depotCounter;
 
-            Console.WriteLine("Downloading depot {0}", depot.DepotId);
+            Console.WriteLine("正在下载 Depot {0}", depot.DepotId);
 
             var files = depotFilesData.filteredFiles.Where(f => !f.Flags.HasFlag(EDepotFileFlag.Directory)).ToArray();
             var networkChunkQueue = new ConcurrentQueue<(FileStreamData fileStreamData, DepotManifest.FileData fileData, DepotManifest.ChunkData chunk)>();
@@ -1057,14 +1057,14 @@ namespace StarDepotDownloader
                         continue;
 
                     File.Delete(fileFinalPath);
-                    Console.WriteLine("Deleted {0}", fileFinalPath);
+                    Console.WriteLine("已删除 {0}", fileFinalPath);
                 }
             }
 
             DepotConfigStore.Instance.InstalledManifestIDs[depot.DepotId] = depot.ManifestId;
             DepotConfigStore.Save();
 
-            Console.WriteLine("Depot {0} - Downloaded {1} bytes ({2} bytes uncompressed)", depot.DepotId, depotCounter.depotBytesCompressed, depotCounter.depotBytesUncompressed);
+            Console.WriteLine("Depot {0} - 已下载 {1} 字节（未压缩 {2} 字节）", depot.DepotId, depotCounter.depotBytesCompressed, depotCounter.depotBytesUncompressed);
         }
 
         private static void DownloadSteam3AsyncDepotFile(
@@ -1100,7 +1100,7 @@ namespace StarDepotDownloader
             var fileDidExist = fi.Exists;
             if (!fileDidExist)
             {
-                Console.WriteLine("Pre-allocating {0}", fileFinalPath);
+                Console.WriteLine("正在预分配 {0}", fileFinalPath);
 
                 // create new file. need all chunks
                 using var fs = File.Create(fileFinalPath);
@@ -1110,7 +1110,7 @@ namespace StarDepotDownloader
                 }
                 catch (IOException ex)
                 {
-                    throw new ContentDownloaderException(string.Format("Failed to allocate file {0}: {1}", fileFinalPath, ex.Message));
+                    throw new ContentDownloaderException(string.Format("无法分配文件 {0}：{1}", fileFinalPath, ex.Message));
                 }
 
                 neededChunks = new List<DepotManifest.ChunkData>(file.Chunks);
@@ -1128,7 +1128,7 @@ namespace StarDepotDownloader
                         // we have a version of this file, but it doesn't fully match what we want
                         if (Config.VerifyAll)
                         {
-                            Console.WriteLine("Validating {0}", fileFinalPath);
+                            Console.WriteLine("正在校验 {0}", fileFinalPath);
                         }
 
                         var matchingChunks = new List<ChunkMatch>();
@@ -1181,7 +1181,7 @@ namespace StarDepotDownloader
                                 }
                                 catch (IOException ex)
                                 {
-                                    throw new ContentDownloaderException(string.Format("Failed to resize file to expected size {0}: {1}", fileFinalPath, ex.Message));
+                                    throw new ContentDownloaderException(string.Format("无法将文件调整为预期大小 {0}：{1}", fileFinalPath, ex.Message));
                                 }
 
                                 foreach (var match in copyChunks)
@@ -1213,11 +1213,11 @@ namespace StarDepotDownloader
                         }
                         catch (IOException ex)
                         {
-                            throw new ContentDownloaderException(string.Format("Failed to allocate file {0}: {1}", fileFinalPath, ex.Message));
+                            throw new ContentDownloaderException(string.Format("无法分配文件 {0}：{1}", fileFinalPath, ex.Message));
                         }
                     }
 
-                    Console.WriteLine("Validating {0}", fileFinalPath);
+                    Console.WriteLine("正在校验 {0}", fileFinalPath);
                     neededChunks = Util.ValidateSteam3FileChecksums(fs, [.. file.Chunks.OrderBy(x => x.Offset)]);
                 }
 
@@ -1312,7 +1312,7 @@ namespace StarDepotDownloader
                             cdnToken = result.Token;
                         }
 
-                        DebugLog.WriteLine("ContentDownloader", "Downloading chunk {0} from {1} with {2}", chunkID, connection, cdnPool.ProxyServer != null ? cdnPool.ProxyServer : "no proxy");
+                        DebugLog.WriteLine("ContentDownloader", "正在从 {1} 下载数据块 {0}，代理：{2}", chunkID, connection, cdnPool.ProxyServer != null ? cdnPool.ProxyServer : "无代理");
                         written = await cdnPool.CDNClient.DownloadDepotChunkAsync(
                             depot.DepotId,
                             chunk,
@@ -1328,7 +1328,7 @@ namespace StarDepotDownloader
                     }
                     catch (TaskCanceledException)
                     {
-                        Console.WriteLine("Connection timeout downloading chunk {0}", chunkID);
+                        Console.WriteLine("下载数据块 {0} 超时", chunkID);
                         cdnPool.ReturnBrokenConnection(connection);
                     }
                     catch (SteamKitWebRequestException e)
@@ -1349,11 +1349,11 @@ namespace StarDepotDownloader
 
                         if (e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
                         {
-                            Console.WriteLine("Encountered {1} for chunk {0}. Aborting.", chunkID, (int)e.StatusCode);
+                            Console.WriteLine("下载数据块 {0} 时遇到 {1}，正在中止。", chunkID, (int)e.StatusCode);
                             break;
                         }
 
-                        Console.WriteLine("Encountered error downloading chunk {0}: {1}", chunkID, e.StatusCode);
+                        Console.WriteLine("下载数据块 {0} 时出错：{1}", chunkID, e.StatusCode);
                     }
                     catch (OperationCanceledException)
                     {
@@ -1362,13 +1362,13 @@ namespace StarDepotDownloader
                     catch (Exception e)
                     {
                         cdnPool.ReturnBrokenConnection(connection);
-                        Console.WriteLine("Encountered unexpected error downloading chunk {0}: {1}", chunkID, e.Message);
+                        Console.WriteLine("下载数据块 {0} 时发生意外错误：{1}", chunkID, e.Message);
                     }
                 } while (written == 0);
 
                 if (written == 0)
                 {
-                    Console.WriteLine("Failed to find any server with chunk {0} for depot {1}. Aborting.", chunkID, depot.DepotId);
+                    Console.WriteLine("在 Depot {1} 中找不到包含数据块 {0} 的服务器，正在中止。", chunkID, depot.DepotId);
                     cts.Cancel();
                 }
 
@@ -1456,9 +1456,9 @@ namespace StarDepotDownloader
             var txtManifest = Path.Combine(depot.InstallDir, $"manifest_{depot.DepotId}_{depot.ManifestId}.txt");
             using var sw = new StreamWriter(txtManifest);
 
-            sw.WriteLine($"Content Manifest for Depot {depot.DepotId} ");
+            sw.WriteLine($"Depot {depot.DepotId} 的内容清单 ");
             sw.WriteLine();
-            sw.WriteLine($"Manifest ID / date     : {depot.ManifestId} / {manifest.CreationTime} ");
+            sw.WriteLine($"清单 ID / 日期        : {depot.ManifestId} / {manifest.CreationTime} ");
 
             var uniqueChunks = new HashSet<byte[]>(new ChunkIdComparer());
 
@@ -1470,13 +1470,13 @@ namespace StarDepotDownloader
                 }
             }
 
-            sw.WriteLine($"Total number of files  : {manifest.Files.Count} ");
-            sw.WriteLine($"Total number of chunks : {uniqueChunks.Count} ");
-            sw.WriteLine($"Total bytes on disk    : {manifest.TotalUncompressedSize} ");
-            sw.WriteLine($"Total bytes compressed : {manifest.TotalCompressedSize} ");
+            sw.WriteLine($"文件总数              : {manifest.Files.Count} ");
+            sw.WriteLine($"数据块总数            : {uniqueChunks.Count} ");
+            sw.WriteLine($"磁盘总字节数          : {manifest.TotalUncompressedSize} ");
+            sw.WriteLine($"压缩后总字节数        : {manifest.TotalCompressedSize} ");
             sw.WriteLine();
             sw.WriteLine();
-            sw.WriteLine("          Size Chunks File SHA                                 Flags Name");
+            sw.WriteLine("          大小   数据块 文件 SHA                               标志 名称");
 
             foreach (var file in manifest.Files)
             {

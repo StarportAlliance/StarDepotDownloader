@@ -59,7 +59,7 @@ namespace StarDepotDownloader
 
             if (this.servers.Count == 0)
             {
-                throw new Exception("Failed to retrieve any download servers.");
+                throw new Exception("未能获取任何下载服务器。");
             }
         }
 

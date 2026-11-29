@@ -42,8 +42,8 @@ namespace StarDepotDownloader
 
             _ = Windows.Win32.PInvoke.MessageBox(
                 Windows.Win32.Foundation.HWND.Null,
-                "Depot Downloader is a console application; there is no GUI.\n\nIf you do not pass any command line parameters, it prints usage info and exits.\n\nYou must use this from a terminal/console.",
-                "Depot Downloader",
+                "StarDepotDownloader 是控制台应用，没有图形界面。\n\n如果不传入任何命令行参数，它会打印用法信息并退出。\n\n请在终端或控制台中使用它。",
+                "StarDepotDownloader",
                 Windows.Win32.UI.WindowsAndMessaging.MESSAGEBOX_STYLE.MB_OK | Windows.Win32.UI.WindowsAndMessaging.MESSAGEBOX_STYLE.MB_ICONWARNING
             );
         }

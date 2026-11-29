@@ -56,7 +56,7 @@ namespace StarDepotDownloader
         public static void LoadFromFile(string filename)
         {
             if (Loaded)
-                throw new Exception("Config already loaded");
+                throw new Exception("配置已加载");
 
             if (Exists(filename))
             {
@@ -68,7 +68,7 @@ namespace StarDepotDownloader
                 }
                 catch (IOException ex)
                 {
-                    Console.WriteLine("Failed to load account settings: {0}", ex.Message);
+                    Console.WriteLine("加载账号设置失败：{0}", ex.Message);
                     Instance = new AccountSettingsStore();
                 }
             }
@@ -84,7 +84,7 @@ namespace StarDepotDownloader
         public static void Save()
         {
             if (!Loaded)
-                throw new Exception("Saved config before loading");
+                throw new Exception("在加载前保存了配置");
 
             try
             {
@@ -113,7 +113,7 @@ namespace StarDepotDownloader
             }
             catch (IOException ex)
             {
-                Console.WriteLine("Failed to save account settings: {0}", ex.Message);
+                Console.WriteLine("保存账号设置失败：{0}", ex.Message);
             }
         }
 

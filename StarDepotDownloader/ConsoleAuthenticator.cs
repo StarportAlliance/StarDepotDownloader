@@ -16,14 +16,14 @@ namespace StarDepotDownloader
             EnsureInteractive();
             if (previousCodeWasIncorrect)
             {
-                Console.Error.WriteLine("The previous 2-factor auth code you have provided is incorrect.");
+                Console.Error.WriteLine("你之前输入的两步验证码不正确。");
             }
 
             string code;
 
             do
             {
-                Console.Error.Write("STEAM GUARD! Please enter your 2-factor auth code from your authenticator app: ");
+                Console.Error.Write("Steam Guard！请输入身份验证器应用中的两步验证码：");
                 code = Console.ReadLine()?.Trim();
 
                 if (code == null)
@@ -42,14 +42,14 @@ namespace StarDepotDownloader
             EnsureInteractive();
             if (previousCodeWasIncorrect)
             {
-                Console.Error.WriteLine("The previous 2-factor auth code you have provided is incorrect.");
+                Console.Error.WriteLine("你之前输入的两步验证码不正确。");
             }
 
             string code;
 
             do
             {
-                Console.Error.Write($"STEAM GUARD! Please enter the auth code sent to the email at {email}: ");
+                Console.Error.Write($"Steam Guard！请输入发送到 {email} 邮箱的验证码：");
                 code = Console.ReadLine()?.Trim();
 
                 if (code == null)
@@ -71,7 +71,7 @@ namespace StarDepotDownloader
                 return Task.FromResult(false);
             }
 
-            Console.Error.WriteLine("STEAM GUARD! Use the Steam Mobile App to confirm your sign in...");
+            Console.Error.WriteLine("Steam Guard！请在 Steam 手机应用中确认登录...");
 
             return Task.FromResult(true);
         }
@@ -86,7 +86,7 @@ namespace StarDepotDownloader
             ContentDownloader.SetAuthFailure(SddErrorCodes.AuthRequired);
             throw new SddException(
                 SddErrorCodes.AuthRequired,
-                "Steam requires interactive verification, but interactive login is disabled.",
+                "Steam 要求交互式验证，但交互式登录已禁用。",
                 2
             );
         }

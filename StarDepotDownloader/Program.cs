@@ -37,7 +37,7 @@ namespace StarDepotDownloader
             }
             catch (OperationCanceledException)
             {
-                Report(SddErrorCodes.Canceled, "Download canceled.");
+                Report(SddErrorCodes.Canceled, "下载已取消。");
                 return 1;
             }
             catch (Exception ex)
@@ -103,12 +103,12 @@ namespace StarDepotDownloader
             {
                 if (ContentDownloader.Config.RememberPassword && !ContentDownloader.Config.UseQrCode)
                 {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "Error: -remember-password can not be used without -username or -qr.", 1);
+                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：-remember-password 必须配合 -username 或 -qr 使用。", 1);
                 }
             }
             else if (ContentDownloader.Config.UseQrCode)
             {
-                throw new SddException(SddErrorCodes.InvalidArguments, "Error: -qr can not be used with -username.", 1);
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：-qr 不能与 -username 同时使用。", 1);
             }
 
             ContentDownloader.Config.DownloadManifestOnly = HasParameter(args, "-manifest-only");
@@ -153,11 +153,11 @@ namespace StarDepotDownloader
                         }
                     }
 
-                    Console.WriteLine("Using filelist: '{0}'.", fileList);
+                    Console.WriteLine("使用文件列表：'{0}'。", fileList);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("Warning: Unable to load filelist: {0}", ex);
+                    Console.WriteLine("警告：无法加载文件列表：{0}", ex);
                 }
             }
 
@@ -171,7 +171,7 @@ namespace StarDepotDownloader
                 await Client.DetectLancacheServerAsync();
                 if (Client.UseLancacheServer)
                 {
-                    Console.WriteLine("Detected Lancache server! Downloads will be directed through the Lancache.");
+                    Console.WriteLine("检测到 Lancache 服务器！下载将通过 Lancache 进行。");
 
                     // Increasing the number of concurrent downloads when the cache is detected since the downloads will likely
                     // be served much faster than over the internet.  Steam internally has this behavior as well.
@@ -203,7 +203,7 @@ namespace StarDepotDownloader
             var appId = GetParameter(args, "-app", ContentDownloader.INVALID_APP_ID);
             if (appId == ContentDownloader.INVALID_APP_ID)
             {
-                throw new SddException(SddErrorCodes.InvalidArguments, "Error: -app not specified!", 1);
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：未指定 -app！", 1);
             }
 
             var pubFile = GetParameter(args, "-pubfile", ContentDownloader.INVALID_MANIFEST_ID);
@@ -224,7 +224,7 @@ namespace StarDepotDownloader
 
                 if (!string.IsNullOrEmpty(ContentDownloader.Config.BetaPassword) && string.IsNullOrEmpty(branch))
                 {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "Error: Cannot specify -branchpassword when -branch is not specified.", 1);
+                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：未指定 -branch 时不能指定 -branchpassword。", 1);
                 }
 
                 ContentDownloader.Config.DownloadAllPlatforms = HasParameter(args, "-all-platforms");
@@ -233,7 +233,7 @@ namespace StarDepotDownloader
 
                 if (ContentDownloader.Config.DownloadAllPlatforms && !string.IsNullOrEmpty(os))
                 {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "Error: Cannot specify -os when -all-platforms is specified.", 1);
+                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-platforms 时不能指定 -os。", 1);
                 }
 
                 ContentDownloader.Config.DownloadAllArchs = HasParameter(args, "-all-archs");
@@ -242,7 +242,7 @@ namespace StarDepotDownloader
 
                 if (ContentDownloader.Config.DownloadAllArchs && !string.IsNullOrEmpty(arch))
                 {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "Error: Cannot specify -osarch when -all-archs is specified.", 1);
+                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-archs 时不能指定 -osarch。", 1);
                 }
 
                 ContentDownloader.Config.DownloadAllLanguages = HasParameter(args, "-all-languages");
@@ -250,7 +250,7 @@ namespace StarDepotDownloader
 
                 if (ContentDownloader.Config.DownloadAllLanguages && !string.IsNullOrEmpty(language))
                 {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "Error: Cannot specify -language when -all-languages is specified.", 1);
+                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-languages 时不能指定 -language。", 1);
                 }
 
                 var lv = HasParameter(args, "-lowviolence");
@@ -263,7 +263,7 @@ namespace StarDepotDownloader
                 {
                     if (depotIdList.Count != manifestIdList.Count)
                     {
-                        throw new SddException(SddErrorCodes.InvalidArguments, "Error: -manifest requires one id for every -depot specified", 1);
+                        throw new SddException(SddErrorCodes.InvalidArguments, "错误：每个 -depot 都需要对应的 -manifest id", 1);
                     }
 
                     var zippedDepotManifest = depotIdList.Zip(manifestIdList, (depotId, manifestId) => (depotId, manifestId));
@@ -281,7 +281,7 @@ namespace StarDepotDownloader
 
             if (!InitializeSteam(username, password))
             {
-                throw CreateAuthException("Unable to get steam3 credentials.");
+                throw CreateAuthException("无法获取 Steam3 凭据。");
             }
 
             if (SddOutput.JsonMode)
@@ -310,17 +310,17 @@ namespace StarDepotDownloader
                     if (!ContentDownloader.Config.Interactive)
                     {
                         ContentDownloader.SetAuthFailure(SddErrorCodes.AuthRequired);
-                        throw new SddException(SddErrorCodes.AuthRequired, "Stored credentials are unavailable and interactive login is disabled.", 2);
+                        throw new SddException(SddErrorCodes.AuthRequired, "已保存的凭据不可用，且交互式登录已禁用。", 2);
                     }
 
                     if (AccountSettingsStore.Instance.HasLoginToken(username))
                     {
-                        Console.WriteLine($"Account \"{username}\" has stored credentials. Did you forget to specify -remember-password?");
+                        Console.WriteLine($"账号 \"{username}\" 已有保存的凭据。是否忘记指定 -remember-password？");
                     }
 
                     do
                     {
-                        Console.Write("Enter account password for \"{0}\": ", username);
+                        Console.Write("请输入账号 \"{0}\" 的密码：", username);
                         if (Console.IsInputRedirected)
                         {
                             password = Console.ReadLine();
@@ -336,7 +336,7 @@ namespace StarDepotDownloader
                 }
                 else if (username == null)
                 {
-                    Console.WriteLine("No username given. Using anonymous account with dedicated server subscription.");
+                    Console.WriteLine("未提供用户名，将使用具备专用服务器订阅的匿名账号。");
                 }
             }
 
@@ -346,12 +346,12 @@ namespace StarDepotDownloader
 
                 if (password.Length > MAX_PASSWORD_SIZE)
                 {
-                    Console.Error.WriteLine($"Warning: Password is longer than {MAX_PASSWORD_SIZE} characters, which is not supported by Steam.");
+                    Console.Error.WriteLine($"警告：密码长度超过 {MAX_PASSWORD_SIZE} 个字符，Steam 不支持。");
                 }
 
                 if (!password.All(char.IsAscii))
                 {
-                    Console.Error.WriteLine("Warning: Password contains non-ASCII characters, which is not supported by Steam.");
+                    Console.Error.WriteLine("警告：密码包含非 ASCII 字符，Steam 不支持。");
                 }
             }
 
@@ -386,7 +386,7 @@ namespace StarDepotDownloader
                 {
                     throw new SddException(
                         SddErrorCodes.InvalidArguments,
-                        "Error: -online requires -remember-password.",
+                        "错误：-online 需要配合 -remember-password 使用。",
                         1
                     );
                 }
@@ -409,14 +409,14 @@ namespace StarDepotDownloader
             // 解析不出 sub 说明缓存不是本工具产出的 token，直接按内部错误处理，不回退到 CM 登录
             if (!SteamTokenValidator.TryReadClaims(token, out ulong steamId, out DateTimeOffset? expiresAt))
             {
-                throw new SddException(SddErrorCodes.Internal, "Stored credentials are not a readable Steam token.", 3);
+                throw new SddException(SddErrorCodes.Internal, "已保存的凭据不是可读取的 Steam 令牌。", 3);
             }
 
             if (expiresAt is { } expiry && expiry <= DateTimeOffset.UtcNow)
             {
                 AccountSettingsStore.Instance.RemoveLoginToken(account);
                 AccountSettingsStore.Save();
-                throw new SddException(SddErrorCodes.AuthRequired, $"Cached credentials for \"{account}\" have expired.", 2);
+                throw new SddException(SddErrorCodes.AuthRequired, $"账号 \"{account}\" 的缓存凭据已过期。", 2);
             }
 
             var validation = await SteamTokenValidator.ValidateAsync(steamId, token).ConfigureAwait(false);
@@ -438,14 +438,14 @@ namespace StarDepotDownloader
                     AccountSettingsStore.Save();
                     throw new SddException(
                         SddErrorCodes.AuthRequired,
-                        $"Steam rejected the cached credentials for \"{account}\" ({validation.Result}).",
+                        $"Steam 拒绝了账号 \"{account}\" 的缓存凭据（{validation.Result}）。",
                         2
                     );
 
                 default:
                     throw new SddException(
                         SddErrorCodes.Internal,
-                        $"Unable to validate cached Steam credentials: {validation.Error}",
+                        $"无法校验缓存的 Steam 凭据：{validation.Error}",
                         3
                     );
             }
@@ -459,7 +459,7 @@ namespace StarDepotDownloader
             }
             else
             {
-                Console.WriteLine(hasCredentials ? $"Logged in as {account}." : "Not logged in.");
+                Console.WriteLine(hasCredentials ? $"已登录为 {account}。" : "未登录。");
             }
         }
 
@@ -474,7 +474,7 @@ namespace StarDepotDownloader
             }
             else
             {
-                Console.WriteLine("Logged out.");
+                Console.WriteLine("已退出登录。");
             }
 
             return 0;
@@ -484,17 +484,17 @@ namespace StarDepotDownloader
         {
             if (username is null && !ContentDownloader.Config.UseQrCode)
             {
-                throw new SddException(SddErrorCodes.AuthRequired, "Error: -login-only requires -username or -qr.", 2);
+                throw new SddException(SddErrorCodes.AuthRequired, "错误：-login-only 需要 -username 或 -qr。", 2);
             }
 
             if (username is not null && ContentDownloader.Config.UseQrCode)
             {
-                throw new SddException(SddErrorCodes.InvalidArguments, "Error: -qr can not be used with -username.", 1);
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：-qr 不能与 -username 同时使用。", 1);
             }
 
             if (!InitializeSteam(username, password))
             {
-                throw CreateAuthException("Unable to get steam3 credentials.");
+                throw CreateAuthException("无法获取 Steam3 凭据。");
             }
 
             try
@@ -578,13 +578,13 @@ namespace StarDepotDownloader
                 if (!consumedArgs[index])
                 {
                     printError = true;
-                    Console.Error.WriteLine($"Argument #{index + 1} {args[index]} was not used.");
+                    Console.Error.WriteLine($"参数 #{index + 1} {args[index]} 未被使用。");
                 }
             }
 
             if (printError)
             {
-                Console.Error.WriteLine("Make sure you specified the arguments correctly. Check --help for correct arguments.");
+                Console.Error.WriteLine("请确认参数填写正确，可使用 --help 查看正确用法。");
                 Console.Error.WriteLine();
             }
         }
@@ -593,59 +593,59 @@ namespace StarDepotDownloader
         {
             // Do not use tabs to align parameters here because tab size may differ
             Console.WriteLine();
-            Console.WriteLine("Usage: downloading one or all depots for an app:");
+            Console.WriteLine("用法：下载某个应用的一个或全部 Depot：");
             Console.WriteLine("       StarDepotDownloader -app <id> [-depot <id> [-manifest <id>]]");
-            Console.WriteLine("                       [-username <username> [-password <password>]] [other options]");
+            Console.WriteLine("                       [-username <username> [-password <password>]] [其他选项]");
             Console.WriteLine();
-            Console.WriteLine("Usage: downloading a workshop item using pubfile id");
+            Console.WriteLine("用法：通过 pubfile id 下载创意工坊项目");
             Console.WriteLine("       StarDepotDownloader -app <id> -pubfile <id> [-username <username> [-password <password>]]");
-            Console.WriteLine("Usage: downloading a workshop item using ugc id");
+            Console.WriteLine("用法：通过 ugc id 下载创意工坊项目");
             Console.WriteLine("       StarDepotDownloader -app <id> -ugc <id> [-username <username> [-password <password>]]");
             Console.WriteLine();
-            Console.WriteLine("Parameters:");
-            Console.WriteLine("  -app <#>                 - the AppID to download.");
-            Console.WriteLine("  -depot <#>               - the DepotID to download.");
-            Console.WriteLine("  -manifest <id>           - manifest id of content to download (requires -depot, default: current for branch).");
-            Console.WriteLine($"  -branch <branchname>    - download from specified branch if available (default: {ContentDownloader.DEFAULT_BRANCH}).");
-            Console.WriteLine("  -branchpassword <pass>   - branch password if applicable.");
-            Console.WriteLine("  -all-platforms           - downloads all platform-specific depots when -app is used.");
-            Console.WriteLine("  -all-archs               - download all architecture-specific depots when -app is used.");
-            Console.WriteLine("  -os <os>                 - the operating system for which to download the game (windows, macos or linux, default: OS the program is currently running on)");
-            Console.WriteLine("  -osarch <arch>           - the architecture for which to download the game (32 or 64, default: the host's architecture)");
-            Console.WriteLine("  -all-languages           - download all language-specific depots when -app is used.");
-            Console.WriteLine("  -language <lang>         - the language for which to download the game (default: english)");
-            Console.WriteLine("  -lowviolence             - download low violence depots when -app is used.");
+            Console.WriteLine("参数：");
+            Console.WriteLine("  -app <#>                 - 要下载的 AppID。");
+            Console.WriteLine("  -depot <#>               - 要下载的 DepotID。");
+            Console.WriteLine("  -manifest <id>           - 要下载的内容清单 ID（需要 -depot，默认：分支的当前清单）。");
+            Console.WriteLine($"  -branch <branchname>    - 从指定分支下载（如果存在）（默认：{ContentDownloader.DEFAULT_BRANCH}）。");
+            Console.WriteLine("  -branchpassword <pass>   - 分支密码（如适用）。");
+            Console.WriteLine("  -all-platforms           - 使用 -app 时下载所有平台专用的 Depot。");
+            Console.WriteLine("  -all-archs               - 使用 -app 时下载所有架构专用的 Depot。");
+            Console.WriteLine("  -os <os>                 - 下载游戏所针对的操作系统（windows、macos 或 linux，默认：当前程序所在的操作系统）");
+            Console.WriteLine("  -osarch <arch>           - 下载游戏所针对的架构（32 或 64，默认：主机架构）");
+            Console.WriteLine("  -all-languages           - 使用 -app 时下载所有语言专用的 Depot。");
+            Console.WriteLine("  -language <lang>         - 下载游戏所针对的语言（默认：english）");
+            Console.WriteLine("  -lowviolence             - 使用 -app 时下载低暴力版本的 Depot。");
             Console.WriteLine();
-            Console.WriteLine("  -ugc <#>                 - the UGC ID to download.");
-            Console.WriteLine("  -pubfile <#>             - the PublishedFileId to download. (Will automatically resolve to UGC id)");
+            Console.WriteLine("  -ugc <#>                 - 要下载的 UGC ID。");
+            Console.WriteLine("  -pubfile <#>             - 要下载的 PublishedFileId。（会自动解析为 UGC ID）");
             Console.WriteLine();
-            Console.WriteLine("  -username <user>         - the username of the account to login to for restricted content.");
-            Console.WriteLine("  -password <pass>         - the password of the account to login to for restricted content.");
-            Console.WriteLine("  -remember-password       - if set, remember the login session for subsequent logins of this user.");
-            Console.WriteLine("                             use -username <username> -remember-password as login credentials.");
-            Console.WriteLine("  -qr                      - display a login QR code to be scanned with the Steam mobile app");
-            Console.WriteLine("  -no-mobile               - prefer entering a 2FA code instead of prompting to accept in the Steam mobile app");
-            Console.WriteLine("  -account-file <path>     - credential file to use instead of the per-assembly isolated storage.");
-            Console.WriteLine("  -auth-status             - report whether cached credentials exist, then exit.");
-            Console.WriteLine("  -online                  - with -auth-status, validate cached credentials against Steam (requires -remember-password).");
-            Console.WriteLine("  -login-only              - perform login only, then exit (requires -username or -qr).");
-            Console.WriteLine("  -logout                  - clear cached credentials, then exit.");
+            Console.WriteLine("  -username <user>         - 登录受限内容所用账号的用户名。");
+            Console.WriteLine("  -password <pass>         - 登录受限内容所用账号的密码。");
+            Console.WriteLine("  -remember-password       - 若指定，则记住该用户的登录会话以便后续登录。");
+            Console.WriteLine("                             使用 -username <username> -remember-password 作为登录凭据。");
+            Console.WriteLine("  -qr                      - 显示登录二维码，供 Steam 手机应用扫码");
+            Console.WriteLine("  -no-mobile               - 优先输入 2FA 验证码，而不是在 Steam 手机应用中确认");
+            Console.WriteLine("  -account-file <path>     - 使用的凭据文件路径（替代按程序集隔离的存储）。");
+            Console.WriteLine("  -auth-status             - 报告是否存在缓存凭据，然后退出。");
+            Console.WriteLine("  -online                  - 与 -auth-status 搭配，向 Steam 校验缓存凭据（需要 -remember-password）。");
+            Console.WriteLine("  -login-only              - 仅执行登录，然后退出（需要 -username 或 -qr）。");
+            Console.WriteLine("  -logout                  - 清除缓存凭据，然后退出。");
             Console.WriteLine();
-            Console.WriteLine("  -dir <installdir>        - the directory in which to place downloaded files.");
-            Console.WriteLine("  -config-dir <path>       - directory for downloader metadata (default: <installdir>/.StarDepotDownloader).");
-            Console.WriteLine("  -filelist <file.txt>     - the name of a local file that contains a list of files to download (from the manifest).");
-            Console.WriteLine("                             prefix file path with `regex:` if you want to match with regex. each file path should be on their own line.");
+            Console.WriteLine("  -dir <installdir>        - 存放下载文件的目录。");
+            Console.WriteLine("  -config-dir <path>       - 下载器元数据目录（默认：<installdir>/.StarDepotDownloader）。");
+            Console.WriteLine("  -filelist <file.txt>     - 本地文件列表的路径，其中每行是要下载的文件（来自清单）。");
+            Console.WriteLine("                             以 `regex:` 开头的行按正则匹配；每个文件路径占一行。");
             Console.WriteLine();
-            Console.WriteLine("  -validate                - include checksum verification of files already downloaded");
-            Console.WriteLine("  -manifest-only           - downloads a human readable manifest for any depots that would be downloaded.");
-            Console.WriteLine("  -cellid <#>              - the overridden CellID of the content server to download from.");
-            Console.WriteLine("  -max-downloads <#>       - maximum number of chunks to download concurrently. (default: 8).");
-            Console.WriteLine("  -loginid <#>             - a unique 32-bit integer Steam LogonID in decimal, required if running multiple instances of StarDepotDownloader concurrently.");
-            Console.WriteLine("  -use-lancache            - forces downloads over the local network via a Lancache instance.");
+            Console.WriteLine("  -validate                - 对已下载的文件进行校验和验证");
+            Console.WriteLine("  -manifest-only           - 仅下载将要下载的 Depot 的人类可读清单。");
+            Console.WriteLine("  -cellid <#>              - 覆盖要下载的内容服务器 CellID。");
+            Console.WriteLine("  -max-downloads <#>       - 并发下载数据块的最大数量。（默认：8）");
+            Console.WriteLine("  -loginid <#>             - 十进制唯一的 32 位 Steam LogonID，同时运行多个 StarDepotDownloader 实例时需要。");
+            Console.WriteLine("  -use-lancache            - 强制通过局域网内的 Lancache 实例下载。");
             Console.WriteLine();
-            Console.WriteLine("  -debug                   - enable verbose debug logging.");
-            Console.WriteLine("  --json                   - emit NDJSON events on stdout, human readable output on stderr.");
-            Console.WriteLine("  -V or --version          - print version and runtime.");
+            Console.WriteLine("  -debug                   - 启用详细调试日志。");
+            Console.WriteLine("  --json                   - 在 stdout 输出 NDJSON 事件，人类可读信息写到 stderr。");
+            Console.WriteLine("  -V or --version          - 打印版本与运行时信息。");
         }
 
         static void PrintVersion(bool printExtra = false)
@@ -658,7 +658,7 @@ namespace StarDepotDownloader
                 return;
             }
 
-            Console.WriteLine($"Runtime: {RuntimeInformation.FrameworkDescription} on {RuntimeInformation.OSDescription}");
+            Console.WriteLine($"运行时：{RuntimeInformation.FrameworkDescription}，系统：{RuntimeInformation.OSDescription}");
         }
     }
 }

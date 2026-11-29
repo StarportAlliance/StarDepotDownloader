@@ -148,7 +148,7 @@ namespace StarDepotDownloader
                 }
                 else if (badHashWarning)
                 {
-                    Console.WriteLine("Manifest {0} on disk did not match the expected checksum.", manifestId);
+                    Console.WriteLine("磁盘上的清单 {0} 与预期校验和不一致。", manifestId);
                 }
             }
 
@@ -177,7 +177,7 @@ namespace StarDepotDownloader
 
                     if (badHashWarning)
                     {
-                        Console.WriteLine("Manifest {0} on disk did not match the expected checksum.", manifestId);
+                        Console.WriteLine("磁盘上的清单 {0} 与预期校验和不一致。", manifestId);
                     }
                 }
 
