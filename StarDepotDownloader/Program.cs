@@ -121,6 +121,13 @@ namespace StarDepotDownloader
 
             ContentDownloader.Config.CellID = cellId;
 
+            var proxy = GetParameter<string>(args, "-proxy");
+
+            if (proxy != null)
+            {
+                ProxyConfig.Apply(proxy);
+            }
+
             var fileList = GetParameter<string>(args, "-filelist");
 
             if (fileList != null)
@@ -639,6 +646,7 @@ namespace StarDepotDownloader
             Console.WriteLine("  -validate                - 对已下载的文件进行校验和验证");
             Console.WriteLine("  -manifest-only           - 仅下载将要下载的 Depot 的人类可读清单。");
             Console.WriteLine("  -cellid <#>              - 覆盖要下载的内容服务器 CellID。");
+            Console.WriteLine("  -proxy <setting>         - 网络代理：off（直连）、system（系统代理）或 http://host:port（自定义）。（默认：off）");
             Console.WriteLine("  -max-downloads <#>       - 并发下载数据块的最大数量。（默认：8）");
             Console.WriteLine("  -loginid <#>             - 十进制唯一的 32 位 Steam LogonID，同时运行多个 StarDepotDownloader 实例时需要。");
             Console.WriteLine("  -use-lancache            - 强制通过局域网内的 Lancache 实例下载。");

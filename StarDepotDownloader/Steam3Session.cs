@@ -66,9 +66,14 @@ namespace StarDepotDownloader
             this.authenticatedUser = details.Username != null || ContentDownloader.Config.UseQrCode;
 
             var clientConfiguration = SteamConfiguration.Create(config =>
-                config
-                    .WithHttpClientFactory(static purpose => HttpClientFactory.CreateHttpClient())
-            );
+            {
+                config.WithHttpClientFactory(static purpose => HttpClientFactory.CreateHttpClient());
+
+                if (ProxyConfig.Enabled)
+                {
+                    config.WithProtocolTypes(ProtocolTypes.WebSocket);
+                }
+            });
 
             this.steamClient = new SteamClient(clientConfiguration);
 

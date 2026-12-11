@@ -2,6 +2,7 @@
 // in file 'LICENSE', which is part of this source code package.
 
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -16,10 +17,26 @@ namespace StarDepotDownloader
     {
         public static HttpClient CreateHttpClient()
         {
-            var client = new HttpClient(new SocketsHttpHandler
+            var handler = new SocketsHttpHandler
             {
                 ConnectCallback = IPv4ConnectAsync
-            });
+            };
+
+            switch (ProxyConfig.Mode)
+            {
+                case ProxyMode.Off:
+                    handler.UseProxy = false;
+                    break;
+                case ProxyMode.System:
+                    handler.UseProxy = true;
+                    break;
+                case ProxyMode.Custom:
+                    handler.UseProxy = true;
+                    handler.Proxy = new WebProxy(ProxyConfig.Address);
+                    break;
+            }
+
+            var client = new HttpClient(handler);
 
             var assemblyVersion = typeof(HttpClientFactory).Assembly.GetName().Version.ToString(fieldCount: 3);
             client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("StarDepotDownloader", assemblyVersion));
