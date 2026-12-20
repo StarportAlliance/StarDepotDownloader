@@ -215,76 +215,62 @@ namespace StarDepotDownloader
                 throw new SddException(SddErrorCodes.InvalidArguments, "错误：未指定 -app！", 1);
             }
 
-            var pubFile = GetParameter(args, "-pubfile", ContentDownloader.INVALID_MANIFEST_ID);
-            var ugcId = GetParameter(args, "-ugc", ContentDownloader.INVALID_MANIFEST_ID);
-            Func<Task> download;
-            if (pubFile != ContentDownloader.INVALID_MANIFEST_ID)
+            var branch = GetParameter<string>(args, "-branch") ?? GetParameter<string>(args, "-beta") ?? ContentDownloader.DEFAULT_BRANCH;
+            ContentDownloader.Config.BetaPassword = GetParameter<string>(args, "-branchpassword") ?? GetParameter<string>(args, "-betapassword");
+
+            if (!string.IsNullOrEmpty(ContentDownloader.Config.BetaPassword) && string.IsNullOrEmpty(branch))
             {
-                download = () => ContentDownloader.DownloadPubfileAsync(appId, pubFile);
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：未指定 -branch 时不能指定 -branchpassword。", 1);
             }
-            else if (ugcId != ContentDownloader.INVALID_MANIFEST_ID)
+
+            ContentDownloader.Config.DownloadAllPlatforms = HasParameter(args, "-all-platforms");
+
+            var os = GetParameter<string>(args, "-os");
+
+            if (ContentDownloader.Config.DownloadAllPlatforms && !string.IsNullOrEmpty(os))
             {
-                download = () => ContentDownloader.DownloadUGCAsync(appId, ugcId);
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-platforms 时不能指定 -os。", 1);
+            }
+
+            ContentDownloader.Config.DownloadAllArchs = HasParameter(args, "-all-archs");
+
+            var arch = GetParameter<string>(args, "-osarch");
+
+            if (ContentDownloader.Config.DownloadAllArchs && !string.IsNullOrEmpty(arch))
+            {
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-archs 时不能指定 -osarch。", 1);
+            }
+
+            ContentDownloader.Config.DownloadAllLanguages = HasParameter(args, "-all-languages");
+            var language = GetParameter<string>(args, "-language");
+
+            if (ContentDownloader.Config.DownloadAllLanguages && !string.IsNullOrEmpty(language))
+            {
+                throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-languages 时不能指定 -language。", 1);
+            }
+
+            var lv = HasParameter(args, "-lowviolence");
+
+            var depotManifestIds = new List<(uint, ulong)>();
+
+            var depotIdList = GetParameterList<uint>(args, "-depot");
+            var manifestIdList = GetParameterList<ulong>(args, "-manifest");
+            if (manifestIdList.Count > 0)
+            {
+                if (depotIdList.Count != manifestIdList.Count)
+                {
+                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：每个 -depot 都需要对应的 -manifest id", 1);
+                }
+
+                var zippedDepotManifest = depotIdList.Zip(manifestIdList, (depotId, manifestId) => (depotId, manifestId));
+                depotManifestIds.AddRange(zippedDepotManifest);
             }
             else
             {
-                var branch = GetParameter<string>(args, "-branch") ?? GetParameter<string>(args, "-beta") ?? ContentDownloader.DEFAULT_BRANCH;
-                ContentDownloader.Config.BetaPassword = GetParameter<string>(args, "-branchpassword") ?? GetParameter<string>(args, "-betapassword");
-
-                if (!string.IsNullOrEmpty(ContentDownloader.Config.BetaPassword) && string.IsNullOrEmpty(branch))
-                {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：未指定 -branch 时不能指定 -branchpassword。", 1);
-                }
-
-                ContentDownloader.Config.DownloadAllPlatforms = HasParameter(args, "-all-platforms");
-
-                var os = GetParameter<string>(args, "-os");
-
-                if (ContentDownloader.Config.DownloadAllPlatforms && !string.IsNullOrEmpty(os))
-                {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-platforms 时不能指定 -os。", 1);
-                }
-
-                ContentDownloader.Config.DownloadAllArchs = HasParameter(args, "-all-archs");
-
-                var arch = GetParameter<string>(args, "-osarch");
-
-                if (ContentDownloader.Config.DownloadAllArchs && !string.IsNullOrEmpty(arch))
-                {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-archs 时不能指定 -osarch。", 1);
-                }
-
-                ContentDownloader.Config.DownloadAllLanguages = HasParameter(args, "-all-languages");
-                var language = GetParameter<string>(args, "-language");
-
-                if (ContentDownloader.Config.DownloadAllLanguages && !string.IsNullOrEmpty(language))
-                {
-                    throw new SddException(SddErrorCodes.InvalidArguments, "错误：指定 -all-languages 时不能指定 -language。", 1);
-                }
-
-                var lv = HasParameter(args, "-lowviolence");
-
-                var depotManifestIds = new List<(uint, ulong)>();
-
-                var depotIdList = GetParameterList<uint>(args, "-depot");
-                var manifestIdList = GetParameterList<ulong>(args, "-manifest");
-                if (manifestIdList.Count > 0)
-                {
-                    if (depotIdList.Count != manifestIdList.Count)
-                    {
-                        throw new SddException(SddErrorCodes.InvalidArguments, "错误：每个 -depot 都需要对应的 -manifest id", 1);
-                    }
-
-                    var zippedDepotManifest = depotIdList.Zip(manifestIdList, (depotId, manifestId) => (depotId, manifestId));
-                    depotManifestIds.AddRange(zippedDepotManifest);
-                }
-                else
-                {
-                    depotManifestIds.AddRange(depotIdList.Select(depotId => (depotId, ContentDownloader.INVALID_MANIFEST_ID)));
-                }
-
-                download = () => ContentDownloader.DownloadAppAsync(appId, depotManifestIds, branch, os, arch, language, lv, false);
+                depotManifestIds.AddRange(depotIdList.Select(depotId => (depotId, ContentDownloader.INVALID_MANIFEST_ID)));
             }
+
+            Func<Task> download = () => ContentDownloader.DownloadAppAsync(appId, depotManifestIds, branch, os, arch, language, lv);
 
             PrintUnconsumedArgs(args);
 
@@ -606,11 +592,6 @@ namespace StarDepotDownloader
             Console.WriteLine("       StarDepotDownloader -app <id> [-depot <id> [-manifest <id>]]");
             Console.WriteLine("                       [-username <username> [-password <password>]] [其他选项]");
             Console.WriteLine();
-            Console.WriteLine("用法：通过 pubfile id 下载创意工坊项目");
-            Console.WriteLine("       StarDepotDownloader -app <id> -pubfile <id> [-username <username> [-password <password>]]");
-            Console.WriteLine("用法：通过 ugc id 下载创意工坊项目");
-            Console.WriteLine("       StarDepotDownloader -app <id> -ugc <id> [-username <username> [-password <password>]]");
-            Console.WriteLine();
             Console.WriteLine("参数：");
             Console.WriteLine("  -app <#>                 - 要下载的 AppID。");
             Console.WriteLine("  -depot <#>               - 要下载的 DepotID。");
@@ -624,9 +605,6 @@ namespace StarDepotDownloader
             Console.WriteLine("  -all-languages           - 使用 -app 时下载所有语言专用的 Depot。");
             Console.WriteLine("  -language <lang>         - 下载游戏所针对的语言（默认：english）");
             Console.WriteLine("  -lowviolence             - 使用 -app 时下载低暴力版本的 Depot。");
-            Console.WriteLine();
-            Console.WriteLine("  -ugc <#>                 - 要下载的 UGC ID。");
-            Console.WriteLine("  -pubfile <#>             - 要下载的 PublishedFileId。（会自动解析为 UGC ID）");
             Console.WriteLine();
             Console.WriteLine("  -username <user>         - 登录受限内容所用账号的用户名。");
             Console.WriteLine("  -password <pass>         - 登录受限内容所用账号的密码。");

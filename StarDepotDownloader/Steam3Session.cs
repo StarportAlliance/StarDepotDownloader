@@ -12,7 +12,6 @@ using QRCoder;
 using SteamKit2;
 using SteamKit2.Authentication;
 using SteamKit2.CDN;
-using SteamKit2.Internal;
 
 namespace StarDepotDownloader
 {
@@ -42,8 +41,6 @@ namespace StarDepotDownloader
         public SteamUser steamUser;
         public SteamContent steamContent;
         readonly SteamApps steamApps;
-        readonly SteamCloud steamCloud;
-        readonly PublishedFile steamPublishedFile;
 
         readonly CallbackManager callbacks;
 
@@ -83,9 +80,6 @@ namespace StarDepotDownloader
 
             this.steamUser = this.steamClient.GetHandler<SteamUser>();
             this.steamApps = this.steamClient.GetHandler<SteamApps>();
-            this.steamCloud = this.steamClient.GetHandler<SteamCloud>();
-            var steamUnifiedMessages = this.steamClient.GetHandler<SteamUnifiedMessages>();
-            this.steamPublishedFile = steamUnifiedMessages.CreateService<PublishedFile>();
             this.steamContent = this.steamClient.GetHandler<SteamContent>();
 
             this.callbacks = new CallbackManager(this.steamClient);
@@ -341,42 +335,6 @@ namespace StarDepotDownloader
             Console.WriteLine($"已获取 App {appid} 的私有测试 Depot 节，结果：{privateBeta.Result}");
 
             return privateBeta.DepotSection;
-        }
-
-        public async Task<PublishedFileDetails> GetPublishedFileDetails(uint appId, PublishedFileID pubFile)
-        {
-            var pubFileRequest = new CPublishedFile_GetDetails_Request
-            {
-                appid = appId,
-                includechildren = true,
-            };
-            pubFileRequest.publishedfileids.Add(pubFile);
-
-            var details = await steamPublishedFile.GetDetails(pubFileRequest);
-
-            if (details.Result == EResult.OK)
-            {
-                return details.Body.publishedfiledetails.FirstOrDefault();
-            }
-
-            throw new Exception($"获取发布文件 {pubFile} 的详情时返回 EResult {(int)details.Result}（{details.Result}）。");
-        }
-
-
-        public async Task<SteamCloud.UGCDetailsCallback> GetUGCDetails(UGCHandle ugcHandle)
-        {
-            var callback = await steamCloud.RequestUGCDetails(ugcHandle);
-
-            if (callback.Result == EResult.OK)
-            {
-                return callback;
-            }
-            else if (callback.Result == EResult.FileNotFound)
-            {
-                return null;
-            }
-
-            throw new Exception($"获取 {ugcHandle} 的 UGC 详情时返回 EResult {(int)callback.Result}（{callback.Result}）。");
         }
 
         private void ResetConnectionFlags()

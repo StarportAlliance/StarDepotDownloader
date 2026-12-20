@@ -23,22 +23,6 @@
 
 如需使用自己的账号，请指定 `-username <username>`。如果未指定 `-password` 参数，程序会以交互方式询问密码。
 
-### 使用 pubfile id 下载创意工坊项目
-
-```powershell
-./StarDepotDownloader -app <id> -pubfile <id> [-username <username> [-password <password>]]
-```
-
-示例：`./StarDepotDownloader -app 730 -pubfile 1885082371`
-
-### 使用 ugc id 下载创意工坊项目
-
-```powershell
-./StarDepotDownloader -app <id> -ugc <id> [-username <username> [-password <password>]]
-```
-
-示例：`./StarDepotDownloader -app 730 -ugc 770604181014286929`
-
 ### 账号与凭据管理
 
 首次登录时指定 `-remember-password` 可将登录凭据保存到本机，之后无需再次输入密码或两步验证码。
@@ -84,8 +68,6 @@
 | `-app <#>`               | 要下载的 AppID。                                                          |
 | `-depot <#>`             | 要下载的 DepotID。                                                        |
 | `-manifest <id>`         | 要下载内容的 manifest id（需要配合 `-depot`，默认为当前分支的最新版本）。 |
-| `-ugc <#>`               | 要下载的 UGC ID。                                                         |
-| `-pubfile <#>`           | 要下载的 PublishedFileId。（会自动解析为 UGC id）                         |
 | `-branch <branchname>`   | 如果存在则从指定分支下载（默认：Public）。（别名 `-beta`）                |
 | `-branchpassword <pass>` | 分支密码（如适用）。（别名 `-betapassword`）                              |
 

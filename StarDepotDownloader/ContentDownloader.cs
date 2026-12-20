@@ -4,7 +4,6 @@
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -48,16 +47,6 @@ namespace StarDepotDownloader
         private const string DEFAULT_DOWNLOAD_DIR = "depots";
         private const string CONFIG_DIR = ".StarDepotDownloader";
         private static readonly string STAGING_DIR = Path.Combine(CONFIG_DIR, "staging");
-
-        private static readonly FrozenSet<EWorkshopFileType> SupportedWorkshopFileTypes = FrozenSet.ToFrozenSet(new[]
-        {
-            EWorkshopFileType.Community,
-            EWorkshopFileType.Art,
-            EWorkshopFileType.Screenshot,
-            EWorkshopFileType.Merch,
-            EWorkshopFileType.IntegratedGuide,
-            EWorkshopFileType.ControllerBinding,
-        });
 
         private sealed class DepotDownloadInfo(
             uint depotid, uint appId, ulong manifestId, string branch,
@@ -360,113 +349,7 @@ namespace StarDepotDownloader
 
             steam3.Disconnect();
         }
-        private static async Task ProcessPublishedFileAsync(uint appId, ulong publishedFileId, List<ValueTuple<string, string>> fileUrls, List<ulong> contentFileIds)
-        {
-            var details = await steam3.GetPublishedFileDetails(appId, publishedFileId);
-            var fileType = (EWorkshopFileType)details.file_type;
-
-            if (fileType == EWorkshopFileType.Collection)
-            {
-                foreach (var child in details.children)
-                {
-                    await ProcessPublishedFileAsync(appId, child.publishedfileid, fileUrls, contentFileIds);
-                }
-            }
-            else if (SupportedWorkshopFileTypes.Contains(fileType))
-            {
-                if (!string.IsNullOrEmpty(details?.file_url))
-                {
-                    fileUrls.Add((details.filename, details.file_url));
-                }
-                else if (details?.hcontent_file > 0)
-                {
-                    contentFileIds.Add(details.hcontent_file);
-                }
-                else
-                {
-                    Console.WriteLine("无法定位发布文件 {0} 的清单 ID", publishedFileId);
-                }
-            }
-            else
-            {
-                Console.WriteLine("发布文件 {0} 的文件类型 {1} 不受支持，将跳过该文件", publishedFileId, fileType);
-            }
-        }
-
-        public static async Task DownloadPubfileAsync(uint appId, ulong publishedFileId)
-        {
-            List<ValueTuple<string, string>> fileUrls = new();
-            List<ulong> contentFileIds = new();
-
-            await ProcessPublishedFileAsync(appId, publishedFileId, fileUrls, contentFileIds);
-
-            foreach (var item in fileUrls)
-            {
-                await DownloadWebFile(appId, item.Item1, item.Item2);
-            }
-
-            if (contentFileIds.Count > 0)
-            {
-                var depotManifestIds = contentFileIds.Select(id => (appId, id)).ToList();
-                await DownloadAppAsync(appId, depotManifestIds, DEFAULT_BRANCH, null, null, null, false, true);
-            }
-        }
-
-        public static async Task DownloadUGCAsync(uint appId, ulong ugcId)
-        {
-            SteamCloud.UGCDetailsCallback details = null;
-
-            if (steam3.steamUser.SteamID.AccountType != EAccountType.AnonUser)
-            {
-                details = await steam3.GetUGCDetails(ugcId);
-            }
-            else
-            {
-                Console.WriteLine($"匿名账号无法查询 {ugcId} 的 UGC 详情");
-            }
-
-            if (!string.IsNullOrEmpty(details?.URL))
-            {
-                await DownloadWebFile(appId, details.FileName, details.URL);
-            }
-            else
-            {
-                await DownloadAppAsync(appId, [(appId, ugcId)], DEFAULT_BRANCH, null, null, null, false, true);
-            }
-        }
-
-        private static async Task DownloadWebFile(uint appId, string fileName, string url)
-        {
-            if (!CreateDirectories(appId, 0, out var installDir))
-            {
-                Console.WriteLine("错误：无法创建安装目录！");
-                return;
-            }
-
-            var stagingDir = Path.Combine(installDir, STAGING_DIR);
-            var fileStagingPath = Path.Combine(stagingDir, fileName);
-            var fileFinalPath = Path.Combine(installDir, fileName);
-
-            Directory.CreateDirectory(Path.GetDirectoryName(fileFinalPath));
-            Directory.CreateDirectory(Path.GetDirectoryName(fileStagingPath));
-
-            using (var file = File.OpenWrite(fileStagingPath))
-            using (var client = HttpClientFactory.CreateHttpClient(HttpClientPurpose.CDN))
-            {
-                Console.WriteLine("正在下载 {0}", fileName);
-                var responseStream = await client.GetStreamAsync(url);
-                await responseStream.CopyToAsync(file);
-            }
-
-            if (File.Exists(fileFinalPath))
-            {
-                File.Delete(fileFinalPath);
-            }
-
-            File.Move(fileStagingPath, fileFinalPath);
-        }
-
-        public static async Task DownloadAppAsync(uint appId, List<(uint depotId, ulong manifestId)> depotManifestIds, string branch, string os, string arch, string language, bool lv, bool isUgc)
+        public static async Task DownloadAppAsync(uint appId, List<(uint depotId, ulong manifestId)> depotManifestIds, string branch, string os, string arch, string language, bool lv)
         {
             cdnPool = new CDNClientPool(steam3, appId);
 
@@ -508,91 +391,77 @@ namespace StarDepotDownloader
             var depotIdsExpected = depotManifestIds.Select(x => x.depotId).ToList();
             var depots = GetSteam3AppSection(appId, EAppInfoSection.Depots);
 
-            if (isUgc)
-            {
-                var workshopDepot = depots["workshopdepot"].AsUnsignedInteger();
-                if (workshopDepot != 0 && !depotIdsExpected.Contains(workshopDepot))
-                {
-                    depotIdsExpected.Add(workshopDepot);
-                    depotManifestIds = depotManifestIds.Select(pair => (workshopDepot, pair.manifestId)).ToList();
-                }
+            Console.WriteLine("使用应用分支：'{0}'。", branch);
 
-                depotIdsFound.AddRange(depotIdsExpected);
-            }
-            else
+            if (depots != null)
             {
-                Console.WriteLine("使用应用分支：'{0}'。", branch);
-
-                if (depots != null)
+                foreach (var depotSection in depots.Children)
                 {
-                    foreach (var depotSection in depots.Children)
+                    var id = INVALID_DEPOT_ID;
+                    if (depotSection.Children.Count == 0)
+                        continue;
+
+                    if (!uint.TryParse(depotSection.Name, out id))
+                        continue;
+
+                    if (hasSpecificDepots && !depotIdsExpected.Contains(id))
+                        continue;
+
+                    if (!hasSpecificDepots)
                     {
-                        var id = INVALID_DEPOT_ID;
-                        if (depotSection.Children.Count == 0)
-                            continue;
-
-                        if (!uint.TryParse(depotSection.Name, out id))
-                            continue;
-
-                        if (hasSpecificDepots && !depotIdsExpected.Contains(id))
-                            continue;
-
-                        if (!hasSpecificDepots)
+                        var depotConfig = depotSection["config"];
+                        if (depotConfig != KeyValue.Invalid)
                         {
-                            var depotConfig = depotSection["config"];
-                            if (depotConfig != KeyValue.Invalid)
+                            if (!Config.DownloadAllPlatforms &&
+                                depotConfig["oslist"] != KeyValue.Invalid &&
+                                !string.IsNullOrWhiteSpace(depotConfig["oslist"].Value))
                             {
-                                if (!Config.DownloadAllPlatforms &&
-                                    depotConfig["oslist"] != KeyValue.Invalid &&
-                                    !string.IsNullOrWhiteSpace(depotConfig["oslist"].Value))
-                                {
-                                    var oslist = depotConfig["oslist"].Value.Split(',');
-                                    if (Array.IndexOf(oslist, os ?? Util.GetSteamOS()) == -1)
-                                        continue;
-                                }
-
-                                if (!Config.DownloadAllArchs &&
-                                    depotConfig["osarch"] != KeyValue.Invalid &&
-                                    !string.IsNullOrWhiteSpace(depotConfig["osarch"].Value))
-                                {
-                                    var depotArch = depotConfig["osarch"].Value;
-                                    if (depotArch != (arch ?? Util.GetSteamArch()))
-                                        continue;
-                                }
-
-                                if (!Config.DownloadAllLanguages &&
-                                    depotConfig["language"] != KeyValue.Invalid &&
-                                    !string.IsNullOrWhiteSpace(depotConfig["language"].Value))
-                                {
-                                    var depotLang = depotConfig["language"].Value;
-                                    if (depotLang != (language ?? "english"))
-                                        continue;
-                                }
-
-                                if (!lv &&
-                                    depotConfig["lowviolence"] != KeyValue.Invalid &&
-                                    depotConfig["lowviolence"].AsBoolean())
+                                var oslist = depotConfig["oslist"].Value.Split(',');
+                                if (Array.IndexOf(oslist, os ?? Util.GetSteamOS()) == -1)
                                     continue;
                             }
+
+                            if (!Config.DownloadAllArchs &&
+                                depotConfig["osarch"] != KeyValue.Invalid &&
+                                !string.IsNullOrWhiteSpace(depotConfig["osarch"].Value))
+                            {
+                                var depotArch = depotConfig["osarch"].Value;
+                                if (depotArch != (arch ?? Util.GetSteamArch()))
+                                    continue;
+                            }
+
+                            if (!Config.DownloadAllLanguages &&
+                                depotConfig["language"] != KeyValue.Invalid &&
+                                !string.IsNullOrWhiteSpace(depotConfig["language"].Value))
+                            {
+                                var depotLang = depotConfig["language"].Value;
+                                if (depotLang != (language ?? "english"))
+                                    continue;
+                            }
+
+                            if (!lv &&
+                                depotConfig["lowviolence"] != KeyValue.Invalid &&
+                                depotConfig["lowviolence"].AsBoolean())
+                                continue;
                         }
-
-                        depotIdsFound.Add(id);
-
-                        if (!hasSpecificDepots)
-                            depotManifestIds.Add((id, INVALID_MANIFEST_ID));
                     }
-                }
 
-                if (depotManifestIds.Count == 0 && !hasSpecificDepots)
-                {
-                    throw new ContentDownloaderException(string.Format("找不到可供 App {0} 下载的 Depot", appId));
-                }
+                    depotIdsFound.Add(id);
 
-                if (depotIdsFound.Count < depotIdsExpected.Count)
-                {
-                    var remainingDepotIds = depotIdsExpected.Except(depotIdsFound);
-                    throw new ContentDownloaderException(string.Format("App {1} 未列出 Depot {0}", string.Join(", ", remainingDepotIds), appId));
+                    if (!hasSpecificDepots)
+                        depotManifestIds.Add((id, INVALID_MANIFEST_ID));
                 }
+            }
+
+            if (depotManifestIds.Count == 0 && !hasSpecificDepots)
+            {
+                throw new ContentDownloaderException(string.Format("找不到可供 App {0} 下载的 Depot", appId));
+            }
+
+            if (depotIdsFound.Count < depotIdsExpected.Count)
+            {
+                var remainingDepotIds = depotIdsExpected.Except(depotIdsFound);
+                throw new ContentDownloaderException(string.Format("App {1} 未列出 Depot {0}", string.Join(", ", remainingDepotIds), appId));
             }
 
             var infos = new List<DepotDownloadInfo>();
