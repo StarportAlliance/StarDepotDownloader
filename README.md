@@ -65,8 +65,8 @@
 
 参数                    | 说明
 ----------------------- | -----------
-`-username <user>`      | 用于访问受限内容的账号用户名。
-`-password <pass>`      | 用于访问受限内容的账号密码。
+`-username <user>`      | 用于访问受限内容的账号用户名。（别名 `-user`）
+`-password <pass>`      | 用于访问受限内容的账号密码。（别名 `-pass`）
 `-remember-password`    | 设置后会记住该用户的登录会话，供后续登录使用。（将 `-username <username> -remember-password` 作为登录凭据）
 `-qr`                   | 显示登录二维码，可用 Steam 手机应用扫描。
 `-no-mobile`            | 优先输入 2FA 验证码，而不是在 Steam 手机应用中确认。
@@ -86,8 +86,8 @@
 `-manifest <id>`         | 要下载内容的 manifest id（需要配合 `-depot`，默认为当前分支的最新版本）。
 `-ugc <#>`               | 要下载的 UGC ID。
 `-pubfile <#>`           | 要下载的 PublishedFileId。（会自动解析为 UGC id）
-`-branch <branchname>`   | 如果存在则从指定分支下载（默认：Public）。
-`-branchpassword <pass>` | 分支密码（如适用）。
+`-branch <branchname>`   | 如果存在则从指定分支下载（默认：Public）。（别名 `-beta`）
+`-branchpassword <pass>` | 分支密码（如适用）。（别名 `-betapassword`）
 
 #### 下载配置
 
@@ -103,11 +103,18 @@
 `-dir <installdir>`     | 存放下载文件的目录。
 `-config-dir <path>`    | 下载器元数据目录（默认：`<installdir>/.StarDepotDownloader`）。
 `-filelist <file.txt>`  | 本地文件路径，该文件包含要从 manifest 下载的文件列表。如需使用正则匹配，请在文件路径前加上 `regex:`。每个文件路径独占一行。
-`-validate`             | 对已下载文件进行校验和验证。
+`-validate`             | 对已下载文件进行校验和验证。（别名 `-verify-all`、`-verify_all`）
 `-manifest-only`        | 下载将下载的 Depot 的可读 manifest。
 `-cellid <#>`           | 覆盖要下载的内容服务器 CellID。
 `-max-downloads <#>`    | 并发下载分块的最大数量。（默认：8）
 `-use-lancache`         | 强制通过局域网中的 Lancache 实例下载。
+
+#### 网络
+
+参数                       | 说明
+-------------------------- | -----------
+`-proxy <setting>`         | 网络代理：`off`（直连）、`system`（系统代理）或 `http://host:port`（自定义 HTTP 代理，不支持 SOCKS 与代理认证）。（默认：`off`）
+`-proxy-bypass-download`   | 配合 `-proxy` 使用：查询下载服务器与下载游戏数据时不走代理（按本机网络自动选择 Steam 下载节点），登录、鉴权等其余流量仍走代理。代理为 `off` 或未指定 `-proxy` 时无效果。
 
 #### 其他
 
