@@ -38,6 +38,7 @@ namespace StarDepotDownloader
         public Dictionary<string, byte[]> AppBetaPasswords { get; } = [];
 
         public SteamClient steamClient;
+        public SteamConfiguration DirectWebApiConfiguration { get; }
         public SteamUser steamUser;
         public SteamContent steamContent;
         readonly SteamApps steamApps;
@@ -67,13 +68,16 @@ namespace StarDepotDownloader
 
             var clientConfiguration = SteamConfiguration.Create(config =>
             {
-                config.WithHttpClientFactory(static purpose => HttpClientFactory.CreateHttpClient());
+                config.WithHttpClientFactory(static purpose => HttpClientFactory.CreateHttpClient(purpose));
 
                 if (ProxyConfig.Enabled)
                 {
                     config.WithProtocolTypes(ProtocolTypes.WebSocket);
                 }
             });
+
+            DirectWebApiConfiguration = SteamConfiguration.Create(config =>
+                config.WithHttpClientFactory(static _ => HttpClientFactory.CreateDirectHttpClient()));
 
             this.steamClient = new SteamClient(clientConfiguration);
 

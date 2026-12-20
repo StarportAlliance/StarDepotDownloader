@@ -20,6 +20,15 @@ namespace StarDepotDownloader
 
         public static bool Enabled => Mode != ProxyMode.Off;
 
+        public static bool BypassDownload { get; private set; }
+
+        public static bool BypassDownloadEnabled => Enabled && BypassDownload;
+
+        public static void ApplyBypassDownload(bool value)
+        {
+            BypassDownload = value;
+        }
+
         public static void Apply(string value)
         {
             if (string.IsNullOrWhiteSpace(value) || value.Equals("off", StringComparison.OrdinalIgnoreCase))

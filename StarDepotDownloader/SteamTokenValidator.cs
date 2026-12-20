@@ -98,7 +98,7 @@ namespace StarDepotDownloader
             using var content = new MultipartFormDataContent();
             content.Add(new StringContent(Convert.ToBase64String(payload.ToArray())), "input_protobuf_encoded");
 
-            using var http = HttpClientFactory.CreateHttpClient();
+            using var http = HttpClientFactory.CreateHttpClient(HttpClientPurpose.WebAPI);
             http.Timeout = TimeSpan.FromSeconds(10);
 
             try

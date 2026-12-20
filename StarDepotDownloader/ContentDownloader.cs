@@ -451,7 +451,7 @@ namespace StarDepotDownloader
             Directory.CreateDirectory(Path.GetDirectoryName(fileStagingPath));
 
             using (var file = File.OpenWrite(fileStagingPath))
-            using (var client = HttpClientFactory.CreateHttpClient())
+            using (var client = HttpClientFactory.CreateHttpClient(HttpClientPurpose.CDN))
             {
                 Console.WriteLine("正在下载 {0}", fileName);
                 var responseStream = await client.GetStreamAsync(url);

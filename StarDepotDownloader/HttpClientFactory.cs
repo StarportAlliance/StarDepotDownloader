@@ -1,6 +1,7 @@
 // This file is subject to the terms and conditions defined
 // in file 'LICENSE', which is part of this source code package.
 
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -8,6 +9,7 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using SteamKit2;
 
 namespace StarDepotDownloader
 {
@@ -15,14 +17,29 @@ namespace StarDepotDownloader
     // We don't know if the IPv6 stack is functional.
     class HttpClientFactory
     {
-        public static HttpClient CreateHttpClient()
+        public static HttpClient CreateHttpClient(HttpClientPurpose purpose)
+        {
+            if (purpose == HttpClientPurpose.CDN && ProxyConfig.BypassDownloadEnabled)
+            {
+                return CreateHttpClient(ProxyMode.Off, null);
+            }
+
+            return CreateHttpClient(ProxyConfig.Mode, ProxyConfig.Address);
+        }
+
+        public static HttpClient CreateDirectHttpClient()
+        {
+            return CreateHttpClient(ProxyMode.Off, null);
+        }
+
+        static HttpClient CreateHttpClient(ProxyMode mode, Uri address)
         {
             var handler = new SocketsHttpHandler
             {
                 ConnectCallback = IPv4ConnectAsync
             };
 
-            switch (ProxyConfig.Mode)
+            switch (mode)
             {
                 case ProxyMode.Off:
                     handler.UseProxy = false;
@@ -32,7 +49,7 @@ namespace StarDepotDownloader
                     break;
                 case ProxyMode.Custom:
                     handler.UseProxy = true;
-                    handler.Proxy = new WebProxy(ProxyConfig.Address);
+                    handler.Proxy = new WebProxy(address);
                     break;
             }
 

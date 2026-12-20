@@ -4,7 +4,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using SteamKit2;
 using SteamKit2.CDN;
 
 namespace StarDepotDownloader
@@ -31,7 +33,31 @@ namespace StarDepotDownloader
 
         public async Task UpdateServerList()
         {
-            var servers = await this.steamSession.steamContent.GetServersForSteamPipe();
+            IReadOnlyCollection<Server> servers;
+
+            if (ProxyConfig.BypassDownloadEnabled)
+            {
+                try
+                {
+                    servers = await ContentServerDirectoryService.LoadAsync(
+                        steamSession.DirectWebApiConfiguration,
+                        0,
+                        CancellationToken.None
+                    ).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    throw new SddException(
+                        SddErrorCodes.DownloadFailed,
+                        $"无法直连获取 Steam 下载服务器列表：{ex.Message} 请检查直连网络，或关闭「游戏下载时不使用代理服务器」后重试。",
+                        1
+                    );
+                }
+            }
+            else
+            {
+                servers = await this.steamSession.steamContent.GetServersForSteamPipe().ConfigureAwait(false);
+            }
 
             ProxyServer = servers.Where(x => x.UseAsProxy).FirstOrDefault();
 
