@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using SteamKit2;
@@ -21,6 +22,8 @@ namespace StarDepotDownloader
 
         static async Task<int> Main(string[] args)
         {
+            Console.OutputEncoding = new UTF8Encoding(false);
+
             try
             {
                 return await RunAsync(args);
