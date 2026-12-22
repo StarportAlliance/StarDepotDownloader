@@ -288,7 +288,7 @@ namespace StarDepotDownloader
         public async Task RequestCDNAuthToken(uint appid, uint depotid, Server server)
         {
             var cdnKey = (depotid, server.Host);
-            var completion = new TaskCompletionSource<SteamContent.CDNAuthToken>();
+            var completion = new TaskCompletionSource<SteamContent.CDNAuthToken>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             if (bAborted || !CDNAuthTokens.TryAdd(cdnKey, completion))
             {
@@ -297,16 +297,25 @@ namespace StarDepotDownloader
 
             DebugLog.WriteLine(nameof(Steam3Session), $"正在请求 {server.Host} 的 CDN 鉴权令牌");
 
-            var cdnAuth = await steamContent.GetCDNAuthToken(appid, depotid, server.Host);
-
-            Console.WriteLine($"已获取 {server.Host} 的 CDN 鉴权令牌，结果：{cdnAuth.Result}（过期时间 {cdnAuth.Expiration}）");
-
-            if (cdnAuth.Result != EResult.OK)
+            try
             {
-                return;
-            }
+                var cdnAuth = await steamContent.GetCDNAuthToken(appid, depotid, server.Host).WaitAsync(TimeSpan.FromSeconds(20));
 
-            completion.TrySetResult(cdnAuth);
+                Console.WriteLine($"已获取 {server.Host} 的 CDN 鉴权令牌，结果：{cdnAuth.Result}（过期时间 {cdnAuth.Expiration}）");
+
+                if (cdnAuth.Result != EResult.OK || string.IsNullOrEmpty(cdnAuth.Token))
+                {
+                    throw new ContentDownloaderException($"获取 CDN 鉴权令牌失败，结果：{cdnAuth.Result}");
+                }
+
+                completion.TrySetResult(cdnAuth);
+            }
+            catch (Exception ex)
+            {
+                CDNAuthTokens.TryRemove(cdnKey, out _);
+                completion.TrySetException(ex);
+                throw;
+            }
         }
 
         public async Task CheckAppBetaPassword(uint appid, string password)
@@ -569,6 +578,8 @@ namespace StarDepotDownloader
             else if (!bAborted)
             {
                 connectionBackoff += 1;
+
+                SddOutput.Prepare("connecting", attempt: connectionBackoff, maxAttempts: 10);
 
                 if (bConnecting)
                 {

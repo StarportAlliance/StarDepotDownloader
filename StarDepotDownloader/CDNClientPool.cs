@@ -31,8 +31,9 @@ namespace StarDepotDownloader
             CDNClient = new Client(steamSession.steamClient);
         }
 
-        public async Task UpdateServerList()
+        public async Task UpdateServerList(CancellationToken cancellationToken)
         {
+            SddOutput.Prepare("server_list");
             IReadOnlyCollection<Server> servers;
 
             if (ProxyConfig.BypassDownloadEnabled)
@@ -41,23 +42,48 @@ namespace StarDepotDownloader
                 {
                     servers = await ContentServerDirectoryService.LoadAsync(
                         steamSession.DirectWebApiConfiguration,
-                        0,
-                        CancellationToken.None
-                    ).ConfigureAwait(false);
+                        steamSession.steamClient.CellID ?? 0,
+                        cancellationToken
+                    ).WaitAsync(TimeSpan.FromSeconds(20), cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
                 }
                 catch (Exception ex)
                 {
+                    var reason = ex is TimeoutException ? "请求超时。" : ex.Message;
                     throw new SddException(
                         SddErrorCodes.DownloadFailed,
-                        $"无法直连获取 Steam 下载服务器列表：{ex.Message} 请检查直连网络，或关闭「游戏下载时不使用代理服务器」后重试。",
+                        $"无法直连获取 Steam 下载服务器列表：{reason} 请检查直连网络，或关闭「游戏下载时不使用代理服务器」后重试。",
                         1
                     );
                 }
             }
             else
             {
-                servers = await this.steamSession.steamContent.GetServersForSteamPipe().ConfigureAwait(false);
+                try
+                {
+                    servers = await this.steamSession.steamContent.GetServersForSteamPipe()
+                        .WaitAsync(TimeSpan.FromSeconds(20), cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    var reason = ex is TimeoutException or TaskCanceledException ? "请求超时。" : ex.Message;
+                    throw new SddException(
+                        SddErrorCodes.DownloadFailed,
+                        $"无法获取 Steam 下载服务器列表：{reason} 请检查网络或代理设置后重试。",
+                        1
+                    );
+                }
             }
+
+            Console.WriteLine("已获取 {0} 个 Steam 下载服务器。", servers.Count);
 
             ProxyServer = servers.Where(x => x.UseAsProxy).FirstOrDefault();
 
@@ -85,7 +111,7 @@ namespace StarDepotDownloader
 
             if (this.servers.Count == 0)
             {
-                throw new Exception("未能获取任何下载服务器。");
+                throw new SddException(SddErrorCodes.DownloadFailed, "未能获取任何可用的下载服务器。", 1);
             }
         }
 

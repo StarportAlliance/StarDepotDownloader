@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using SteamKit2;
 using SteamKit2.CDN;
@@ -24,9 +25,16 @@ namespace StarDepotDownloader
         {
             Console.OutputEncoding = new UTF8Encoding(false);
 
+            using CancellationTokenSource cts = new();
+            Console.CancelKeyPress += (_, e) =>
+            {
+                e.Cancel = true;
+                cts.Cancel();
+            };
+
             try
             {
-                return await RunAsync(args);
+                return await RunAsync(args, cts.Token);
             }
             catch (SddException ex)
             {
@@ -50,7 +58,7 @@ namespace StarDepotDownloader
             }
         }
 
-        static async Task<int> RunAsync(string[] args)
+        static async Task<int> RunAsync(string[] args, CancellationToken cancellationToken = default)
         {
             if (args.Length == 0)
             {
@@ -273,10 +281,11 @@ namespace StarDepotDownloader
                 depotManifestIds.AddRange(depotIdList.Select(depotId => (depotId, ContentDownloader.INVALID_MANIFEST_ID)));
             }
 
-            Func<Task> download = () => ContentDownloader.DownloadAppAsync(appId, depotManifestIds, branch, os, arch, language, lv);
+            Func<Task> download = () => ContentDownloader.DownloadAppAsync(appId, depotManifestIds, branch, os, arch, language, lv, cancellationToken);
 
             PrintUnconsumedArgs(args);
 
+            SddOutput.Prepare("connecting");
             if (!InitializeSteam(username, password))
             {
                 throw CreateAuthException("无法获取 Steam3 凭据。");

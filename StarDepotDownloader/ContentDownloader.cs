@@ -46,6 +46,9 @@ namespace StarDepotDownloader
 
         private const string DEFAULT_DOWNLOAD_DIR = "depots";
         private const string CONFIG_DIR = ".StarDepotDownloader";
+        private const int MaxManifestAttempts = 6;
+        private static readonly TimeSpan ManifestRequestTimeout = TimeSpan.FromSeconds(20);
+        private static readonly TimeSpan ManifestDownloadTimeout = TimeSpan.FromSeconds(45);
         private static readonly string STAGING_DIR = Path.Combine(CONFIG_DIR, "staging");
 
         private sealed class DepotDownloadInfo(
@@ -349,9 +352,10 @@ namespace StarDepotDownloader
 
             steam3.Disconnect();
         }
-        public static async Task DownloadAppAsync(uint appId, List<(uint depotId, ulong manifestId)> depotManifestIds, string branch, string os, string arch, string language, bool lv)
+        public static async Task DownloadAppAsync(uint appId, List<(uint depotId, ulong manifestId)> depotManifestIds, string branch, string os, string arch, string language, bool lv, CancellationToken cancellationToken = default)
         {
             cdnPool = new CDNClientPool(steam3, appId);
+            SddOutput.Prepare("app_info");
 
             // Load our configuration data containing the depots currently installed
             var installRoot = Config.InstallDirectory;
@@ -364,7 +368,7 @@ namespace StarDepotDownloader
             Directory.CreateDirectory(configDir);
             DepotConfigStore.LoadFromFile(Path.Combine(configDir, "depot.config"));
 
-            await steam3?.RequestAppInfo(appId);
+            await steam3.RequestAppInfo(appId).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
 
             if (!await AccountHasAccess(appId, appId))
             {
@@ -488,7 +492,7 @@ namespace StarDepotDownloader
 
             try
             {
-                await DownloadSteam3Async(appId, infos).ConfigureAwait(false);
+                await DownloadSteam3Async(appId, infos, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -597,13 +601,13 @@ namespace StarDepotDownloader
             public ulong depotBytesUncompressed;
         }
 
-        private static async Task DownloadSteam3Async(uint appId, List<DepotDownloadInfo> depots)
+        private static async Task DownloadSteam3Async(uint appId, List<DepotDownloadInfo> depots, CancellationToken cancellationToken)
         {
             Ansi.Progress(Ansi.ProgressState.Indeterminate);
 
-            await cdnPool.UpdateServerList();
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            await cdnPool.UpdateServerList(cts.Token).ConfigureAwait(false);
 
-            var cts = new CancellationTokenSource();
             var downloadCounter = new GlobalDownloadCounter();
             var depotsToDownload = new List<DepotFilesData>(depots.Count);
             var allFileNamesAllDepots = new HashSet<string>();
@@ -710,10 +714,12 @@ namespace StarDepotDownloader
 
                     ulong manifestRequestCode = 0;
                     var manifestRequestCodeExpiration = DateTime.MinValue;
+                    string lastError = null;
 
-                    do
+                    for (var attempt = 1; attempt <= MaxManifestAttempts && newManifest == null; attempt++)
                     {
                         cts.Token.ThrowIfCancellationRequested();
+                        SddOutput.Prepare("manifest", depot.DepotId, attempt, MaxManifestAttempts);
 
                         Server connection = null;
 
@@ -724,7 +730,7 @@ namespace StarDepotDownloader
                             string cdnToken = null;
                             if (steam3.CDNAuthTokens.TryGetValue((depot.DepotId, connection.Host), out var authTokenCallbackPromise))
                             {
-                                var result = await authTokenCallbackPromise.Task;
+                                var result = await authTokenCallbackPromise.Task.WaitAsync(ManifestRequestTimeout, cts.Token).ConfigureAwait(false);
                                 cdnToken = result.Token;
                             }
 
@@ -738,14 +744,13 @@ namespace StarDepotDownloader
                                     depot.DepotId,
                                     depot.AppId,
                                     depot.ManifestId,
-                                    depot.Branch);
+                                    depot.Branch).WaitAsync(ManifestRequestTimeout, cts.Token).ConfigureAwait(false);
                                 // This code will hopefully be valid for one period following the issuing period
                                 manifestRequestCodeExpiration = now.Add(TimeSpan.FromMinutes(5));
 
-                                // If we could not get the manifest code, this is a fatal error
                                 if (manifestRequestCode == 0)
                                 {
-                                    cts.Cancel();
+                                    throw new ContentDownloaderException($"未获取到 Depot {depot.DepotId} 的清单请求码。");
                                 }
                             }
 
@@ -761,57 +766,69 @@ namespace StarDepotDownloader
                                 connection,
                                 depot.DepotKey,
                                 cdnPool.ProxyServer,
-                                cdnToken).ConfigureAwait(false);
+                                cdnToken).WaitAsync(ManifestDownloadTimeout, cts.Token).ConfigureAwait(false);
 
                             cdnPool.ReturnConnection(connection);
                         }
-                        catch (TaskCanceledException)
+                        catch (OperationCanceledException) when (cts.IsCancellationRequested)
                         {
-                            Console.WriteLine("下载 Depot 清单 {0} {1} 超时，正在重试。", depot.DepotId, depot.ManifestId);
+                            throw;
                         }
                         catch (SteamKitWebRequestException e)
                         {
                             // If the CDN returned 403, attempt to get a cdn auth if we didn't yet
                             if (e.StatusCode == HttpStatusCode.Forbidden && !steam3.CDNAuthTokens.ContainsKey((depot.DepotId, connection.Host)))
                             {
-                                await steam3.RequestCDNAuthToken(depot.AppId, depot.DepotId, connection);
-
-                                cdnPool.ReturnConnection(connection);
+                                try
+                                {
+                                    await steam3.RequestCDNAuthToken(depot.AppId, depot.DepotId, connection).WaitAsync(ManifestRequestTimeout, cts.Token).ConfigureAwait(false);
+                                    cdnPool.ReturnConnection(connection);
+                                }
+                                catch (OperationCanceledException) when (cts.IsCancellationRequested)
+                                {
+                                    throw;
+                                }
+                                catch (Exception authEx)
+                                {
+                                    cdnPool.ReturnBrokenConnection(connection);
+                                    lastError = authEx.Message;
+                                    Console.WriteLine("获取 CDN 鉴权令牌失败：{0}", authEx.Message);
+                                }
 
                                 continue;
                             }
 
                             cdnPool.ReturnBrokenConnection(connection);
+                            lastError = $"HTTP {(int)e.StatusCode}";
 
-                            if (e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
+                            if (e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden || e.StatusCode == HttpStatusCode.NotFound)
                             {
                                 Console.WriteLine("下载 Depot 清单 {0} {1} 时遇到 {2}，正在中止。", depot.DepotId, depot.ManifestId, (int)e.StatusCode);
                                 break;
                             }
 
-                            if (e.StatusCode == HttpStatusCode.NotFound)
-                            {
-                                Console.WriteLine("下载 Depot 清单 {0} {1} 时遇到 404，正在中止。", depot.DepotId, depot.ManifestId);
-                                break;
-                            }
-
                             Console.WriteLine("下载 Depot 清单 {0} {1} 时出错：{2}", depot.DepotId, depot.ManifestId, e.StatusCode);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            break;
                         }
                         catch (Exception e)
                         {
                             cdnPool.ReturnBrokenConnection(connection);
-                            Console.WriteLine("下载 Depot {0} 的清单 {1} 时出错：{2}", depot.DepotId, depot.ManifestId, e.Message);
+                            lastError = e is TimeoutException or TaskCanceledException ? "请求超时" : e.Message;
+                            Console.WriteLine("下载 Depot 清单 {0} {1} 时出错：{2}", depot.DepotId, depot.ManifestId, lastError);
                         }
-                    } while (newManifest == null);
+
+                        if (newManifest == null && attempt < MaxManifestAttempts)
+                        {
+                            await Task.Delay(TimeSpan.FromSeconds(Math.Min(attempt, 5)), cts.Token).ConfigureAwait(false);
+                        }
+                    }
 
                     if (newManifest == null)
                     {
-                        Console.WriteLine("\n无法下载 Depot {1} 的清单 {0}", depot.ManifestId, depot.DepotId);
-                        cts.Cancel();
+                        throw new SddException(
+                            SddErrorCodes.DownloadFailed,
+                            $"无法下载 Depot {depot.DepotId} 的清单 {depot.ManifestId}（{lastError ?? "未知错误"}）。",
+                            1
+                        );
                     }
 
                     // Throw the cancellation exception if requested so that this task is marked failed
@@ -822,6 +839,7 @@ namespace StarDepotDownloader
             }
 
             Console.WriteLine("清单 {0}（{1}）", depot.ManifestId, newManifest.CreationTime);
+            SddOutput.Prepare("processing", depot.DepotId);
 
             if (Config.DownloadManifestOnly)
             {

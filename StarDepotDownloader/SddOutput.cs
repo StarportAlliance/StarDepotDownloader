@@ -99,6 +99,26 @@ static class SddOutput
         });
     }
 
+    public static void Prepare(string step, uint? depot = null, int? attempt = null, int? maxAttempts = null)
+    {
+        Emit("prepare", writer =>
+        {
+            writer.WriteString("step", step);
+            if (depot.HasValue)
+            {
+                writer.WriteNumber("depot", depot.Value);
+            }
+            if (attempt.HasValue)
+            {
+                writer.WriteNumber("attempt", attempt.Value);
+            }
+            if (maxAttempts.HasValue)
+            {
+                writer.WriteNumber("maxAttempts", maxAttempts.Value);
+            }
+        });
+    }
+
     public static void Qr(IReadOnlyList<BitArray> matrix)
     {
         Emit("qr", writer =>

@@ -113,6 +113,7 @@
 | 事件       | 字段                                             | 说明                                   |
 | ---------- | ------------------------------------------------ | -------------------------------------- |
 | `start`    | `app`、`totalBytes`、`depots[{depot, manifest}]` | 下载开始，`manifest` 为字符串。        |
+| `prepare`  | `step`、`depot`、`attempt`、`maxAttempts`        | 下载准备阶段进度；`step` 为 `connecting`、`app_info`、`server_list`、`manifest`、`processing` 之一，`depot`、`attempt`、`maxAttempts` 按步骤可选出现。 |
 | `progress` | `downloaded`、`total`、`percent`                 | 下载进度，最多每 250ms 一次。          |
 | `auth`     | `account`                                        | 登录完成。                             |
 | `qr`       | `size`、`rows`                                   | 二维码矩阵，`rows` 为 0/1 字符串数组。 |
