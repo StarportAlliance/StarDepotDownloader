@@ -6,7 +6,7 @@
 
 ## 安装
 
-从 [Releases 页面](https://github.com/StarportAlliance/StarDepotDownloader/releases/latest) 下载 Windows 压缩包（x64 / Arm64），需要 Windows 10 1809 或更高版本。
+从 [Releases 页面](https://github.com/StarportAlliance/StarDepotDownloader/releases/latest) 下载压缩包，需要 Windows 10 1809 或更高版本。
 
 ## 用法
 
